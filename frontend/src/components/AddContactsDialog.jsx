@@ -21,11 +21,12 @@ export default function AddContactsDialog({ webinar, initialKind = "invite", onC
   const [result, setResult] = useState("");
   const [progress, setProgress] = useState("");
 
+  const parseStats = {};
   const items = how === "one"
     ? (EMAIL_RE.test(cleanEmail(one.email))
         ? [{ name: one.name.trim() || cleanEmail(one.email), email: cleanEmail(one.email).toLowerCase(), phone: one.phone.trim() || null }]
         : [])
-    : parseContacts(text, kind === "invite" ? "invite" : "import");
+    : parseContacts(text, kind === "invite" ? "invite" : "import", parseStats);
 
   const readFile = (e) => {
     const f = e.target.files && e.target.files[0];
@@ -68,6 +69,9 @@ export default function AddContactsDialog({ webinar, initialKind = "invite", onC
           (d.unsubscribed_before ? `, ${d.unsubscribed_before} had unsubscribed (skipped)` : "");
       } else {
         msg = `Added ${d.inserted} registrant${d.inserted === 1 ? "" : "s"}` + (d.deduped ? `, ${d.deduped} were already there` : "");
+      }
+      if (parseStats.optedOut) {
+        msg += `. Left out ${parseStats.optedOut} marked unsubscribed in your file`;
       }
       const bad = d.invalid || [];
       if (bad.length) {
@@ -167,7 +171,7 @@ export default function AddContactsDialog({ webinar, initialKind = "invite", onC
             <div className="text-xs mt-1" style={muted}>
               Any column order works. With a header row (Name or First Name, Email, Phone) we use those columns, so emails greet people by their first name.
               Excel or Google Sheets: File → Download → CSV.
-              {text && <b style={{ color: "var(--text-primary)" }}> {items.length} people found.</b>}
+              {text && <b style={{ color: "var(--text-primary)" }}> {items.length} people found{parseStats.optedOut ? `, ${parseStats.optedOut} unsubscribed left out` : ""}.</b>}
             </div>
           </div>
         )}
