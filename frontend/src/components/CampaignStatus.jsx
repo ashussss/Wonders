@@ -288,7 +288,7 @@ export function InviteContacts({ webinar }) {
           <table className="w-full text-sm">
             <thead className="sticky top-0" style={{ background: "var(--bg-surface)" }}>
               <tr className="text-[10px] font-bold uppercase tracking-[0.15em] text-left" style={{ color: "var(--text-muted)" }}>
-                <th className="px-4 py-2.5">Name</th><th className="px-3 py-2.5">Email</th><th className="px-3 py-2.5">Status</th><th className="px-3 py-2.5">Last email</th>
+                <th className="px-4 py-2.5">Name</th><th className="px-3 py-2.5">Email</th><th className="px-3 py-2.5">Status</th><th className="px-3 py-2.5 text-right">Emails</th><th className="px-3 py-2.5">Last email</th>
               </tr>
             </thead>
             <tbody>
@@ -296,9 +296,11 @@ export function InviteContacts({ webinar }) {
                 const [label, color] = contactStatus(p);
                 return (
                   <tr key={p.id} className="border-t" style={{ borderColor: "var(--border)" }}>
-                    <td className="px-4 py-2" style={{ color: "var(--text-primary)" }}>{p.name || "—"}</td>
-                    <td className="px-3 py-2" style={{ color: "var(--text-secondary)" }}>{p.email}</td>
-                    <td className="px-3 py-2"><span className="text-xs font-semibold" style={{ color }} title={p.last_error || ""}>{label}</span></td>
+                    {/* Long names (a whole export row pasted as a name) are cut so Status stays on screen. */}
+                    <td className="px-4 py-2 max-w-[220px] truncate" style={{ color: "var(--text-primary)" }} title={p.name || ""}>{p.name || "—"}</td>
+                    <td className="px-3 py-2 max-w-[240px] truncate" style={{ color: "var(--text-secondary)" }} title={p.email}>{p.email}</td>
+                    <td className="px-3 py-2 whitespace-nowrap"><span className="inline-flex items-center gap-1.5 text-xs font-semibold px-2 py-0.5 rounded-full" style={{ color, background: `${color}1A` }} title={p.last_error || ""}><span className="w-1.5 h-1.5 rounded-full" style={{ background: color }} />{label}</span></td>
+                    <td className="px-3 py-2 text-xs text-right tabular-nums" style={{ color: "var(--text-secondary)" }}>{p.sends || 0}</td>
                     <td className="px-3 py-2 text-xs" style={{ color: "var(--text-muted)" }}>
                       {p.last_error ? <span title={p.last_error}>{p.last_error.slice(0, 50)}</span>
                         : p.last_sent_at ? new Date(p.last_sent_at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" }) : "—"}
@@ -306,7 +308,7 @@ export function InviteContacts({ webinar }) {
                   </tr>
                 );
               })}
-              {!shown.length && <tr><td colSpan={4} className="px-4 py-6 text-center text-xs" style={{ color: "var(--text-muted)" }}>No contacts match.</td></tr>}
+              {!shown.length && <tr><td colSpan={5} className="px-4 py-6 text-center text-xs" style={{ color: "var(--text-muted)" }}>No contacts match.</td></tr>}
             </tbody>
           </table>
         </div>
