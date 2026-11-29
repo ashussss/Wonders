@@ -768,6 +768,19 @@ function TouchCard({ touch, onChange }) {
           className="text-sm px-4 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded-lg flex items-center gap-1.5 transition-colors">
           <Check size={13} /> Approve {variantKey === "safe" ? "Safe" : "Casual"}
         </button>
+        {(touch.channels || []).includes("email") && (
+          <button data-testid={`test-email-${touch.touch_num}`} title="Send this touch's real email to one address only" onClick={async () => {
+            let saved = ""; try { saved = localStorage.getItem("showup_test_email") || ""; } catch (_) {}
+            const to = window.prompt("Send the real email of this touch to:", saved);
+            if (!to) return;
+            try { localStorage.setItem("showup_test_email", to); } catch (_) {}
+            const audience = window.confirm("OK = the invite-list version (people not registered yet)\nCancel = the registrant version") ? "invite" : "registrant";
+            try { const r = await api.post(`/touches/${touch.id}/test-email`, { to_email: to, audience }); toast[r.data.ok ? "success" : "error"](r.data.ok ? `Test sent to ${to}` : (r.data.detail || "Test failed")); }
+            catch (e) { toast.error(e?.response?.data?.detail || "Test failed"); }
+          }} className={`text-sm px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition-colors ${isDark ? "text-gray-300 hover:bg-white/5" : "text-gray-700 hover:bg-gray-100"}`}>
+            <Send size={13} /> Test email to me
+          </button>
+        )}
         {touch.approval_status === "approved" && touch.sent_status !== "sent" && (
           <button data-testid={`send-now-${touch.touch_num}`} onClick={async () => {
             toast.message("Delivering…");
