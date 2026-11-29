@@ -720,6 +720,58 @@ async def send_now(tid: str, request: Request, user=Depends(get_user)):
     return result
 
 
+@router.post("/touches/{tid}/test-email")
+async def test_touch_email(tid: str, request: Request, payload: Dict[str, Any] = Body(default={}),
+                           user=Depends(get_user)):
+    """Send one touch's real email (same copy, brand, card, buttons and footer as the
+    live send) to a single address, so the host sees exactly what people will get.
+    audience: "invite" (people not yet registered) or "registrant". Nothing is logged
+    on the touch and no one else is emailed."""
+    t = await db.touches.find_one({"id": tid, "owner_id": user["id"]}, {"_id": 0})
+    if not t:
+        raise HTTPException(404)
+    w = await db.webinars.find_one({"id": t["webinar_id"], "owner_id": user["id"]}, {"_id": 0})
+    if not w:
+        raise HTTPException(404, "Webinar missing")
+    to_email = (payload.get("to_email") or user.get("email") or "").strip()
+    if not to_email:
+        raise HTTPException(400, "No address to send to")
+    audience = "registrant" if payload.get("audience") == "registrant" else "invite"
+    public_url = os.environ.get("PUBLIC_BACKEND_URL") or str(request.base_url).rstrip("/")
+    settings = await _user_settings_decrypted(user["id"])
+    brand = await brand_kit.resolve(db, user["id"], public_url)
+    settings = {**settings, "_brand": brand}
+    labels = link_labels(w, brand.get("cta_label") or "")
+    variant_key = "casual" if t.get("selected_variant") == 1 else "safe"
+    ai_ch = (t.get("ai_copy") or {}).get("channels") or {}
+    reg_copy = ai_ch.get("email", {}).get(variant_key) or {}
+    inv_copy = ai_ch.get("email_invite", {}).get(variant_key) or {}
+    c = inv_copy if audience == "invite" and inv_copy.get("body") else reg_copy
+    if not c.get("body"):
+        raise HTTPException(400, "This touch has no email copy yet")
+    card_url = None
+    if touch_visuals.has_visual(t["touch_num"]):
+        try:
+            card_url = touch_visuals.visual_url(
+                public_url, await touch_visuals.ensure_visual(db, social_images_fs, t, w, brand=brand))
+        except Exception as e:  # noqa: BLE001
+            logger.warning(f"touch card for {tid} unavailable: {e}")
+    name = (payload.get("first_name") or (user.get("name") or "").split(" ")[0] or "").strip()
+    person = {"email": to_email, "name": name, "first_name": name}
+    invite = audience == "invite"
+    extra: Dict[str, Any] = {}
+    if invite:
+        host = brand.get("name") or "the host"
+        extra = {"unsubscribe_url": invites.unsubscribe_url("test"),
+                 "unsubscribe_reason": invites.INVITE_FOOTER.format(host=host)}
+    subject = c.get("subject") or w["title"]
+    res = await send_dispatch("email", settings, to_email=to_email, to_phone=None,
+                              subject=render(subject, w, "email", person, invite=invite),
+                              body=render(c["body"], w, "email", person, invite=invite),
+                              image_url=card_url, link_labels=labels, **extra)
+    return {"ok": bool(res.get("ok")), "detail": res.get("detail"), "to": to_email, "audience": audience}
+
+
 # ---------- Scheduler tick ----------
 def touch_auto_send(t: Dict[str, Any], settings: Dict[str, Any]) -> bool:
     """A touch's own auto-post switch wins; otherwise the per-touch-number default from Settings."""
