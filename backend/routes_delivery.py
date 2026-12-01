@@ -32,7 +32,24 @@ async def _user_settings_decrypted(user_id: str) -> Dict[str, Any]:
     s = await db.settings.find_one({"owner_id": user_id}, {"_id": 0}) or {}
     merged = await _with_user_oauth(user_id, decrypt_settings(s))
     merged["_brand"] = await brand_kit.resolve(db, user_id)     # the host's brand kit, for emails
+    merged.update(await _zernio_settings(user_id))
     return merged
+
+
+async def _zernio_settings(user_id: str) -> Dict[str, Any]:
+    """Social accounts connected through Zernio. When one is connected for a channel,
+    senders.dispatch posts there through Zernio; otherwise the old OAuth/token path runs."""
+    import zernio
+    if not zernio.enabled():
+        return {}
+    try:
+        pid = await zernio.profile_id(db, user_id)
+        if not pid:
+            return {}
+        return {"_zernio_profile": pid, "_zernio_accounts": await zernio.accounts(db, user_id)}
+    except Exception as e:                                  # noqa: BLE001
+        logger.warning(f"zernio lookup failed for owner={user_id}: {e}")
+        return {}
 
 
 async def _with_user_oauth(user_id: str, settings: Dict[str, Any]) -> Dict[str, Any]:
