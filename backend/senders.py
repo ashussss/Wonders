@@ -546,6 +546,24 @@ async def post_linkedin_member(settings: Dict[str, Any], message: str,
                                        image_url=image_url)
 
 
+async def _post_via_zernio(channel: str, settings: Dict[str, Any], body: str,
+                           image_url: Optional[str]) -> Optional[DeliveryResult]:
+    """Post through the customer's Zernio-connected account, or None when they have none
+    for this channel (the caller then uses their own OAuth / pasted tokens)."""
+    import zernio
+    acc = zernio.pick_account(settings.get("_zernio_accounts") or [], channel)
+    if not acc:
+        return None
+    if channel == "instagram" and not image_url:
+        return DeliveryResult(False, channel, "Instagram needs an image; this touch has none")
+    try:
+        r = await zernio.publish(settings["_zernio_profile"], acc, body, image_url)
+    except zernio.ZernioError as e:
+        return DeliveryResult(False, channel, str(e))
+    who = acc.get("name") or acc.get("username") or acc["platform"]
+    return DeliveryResult(True, channel, f"Posted via Zernio to {who} ({r['status']})", r["post_id"])
+
+
 # The 11-touch defaults (config.TOUCH_DEFS) and the AI copy use these names.
 CHANNEL_ALIASES = {"linkedin_page": "linkedin", "facebook_page": "facebook"}
 
@@ -560,6 +578,10 @@ async def dispatch(channel: str, settings: Dict[str, Any], to_email: Optional[st
 
     unsubscribe_url adds an unsubscribe line under the sign-off (invite-list emails)."""
     channel = CHANNEL_ALIASES.get(channel, channel)
+    if channel in ("facebook", "instagram", "linkedin", "linkedin_personal") and settings.get("_zernio_accounts"):
+        res = await _post_via_zernio(channel, settings, body, image_url)
+        if res is not None:
+            return res
     if channel == "email":
         if not to_email:
             return DeliveryResult(False, "email", "No recipient email")

@@ -136,6 +136,7 @@ export default function Integrations() {
 
   return (
     <div className="p-6 md:p-8 max-w-4xl mx-auto">
+      <ZernioAccounts />
       <div className="mb-6">
         <h1 className="text-2xl font-bold" style={{ fontFamily: "Outfit", color: "var(--text-primary)" }}>
           Social accounts
@@ -337,4 +338,63 @@ export default function Integrations() {
 // LinkedIn gives no refresh token, so warn a week before the connection lapses.
 function expiresSoon(iso) {
   return new Date(iso).getTime() - Date.now() < 7 * 24 * 3600 * 1000;
+}
+
+// Recommended way: accounts connected through Zernio (approved apps for LinkedIn pages,
+// Facebook Pages, Instagram). Touches post here first when one is connected.
+function ZernioAccounts() {
+  const [d, setD] = useState(null);
+  const [busy, setBusy] = useState("");
+  const [msg, setMsg] = useState("");
+  const [params, setParams] = useSearchParams();
+  const load = useCallback(() => api.get("/zernio/status").then(r => setD(r.data)).catch(() => setD({ enabled: false })), []);
+  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    if (params.get("zernio") !== "connected") return;
+    setMsg(`${params.get("platform") || "Account"} connected.`);
+    params.delete("zernio"); params.delete("platform");
+    setParams(params, { replace: true });
+  }, [params, setParams]);
+  if (!d || !d.enabled) return null;
+  const connect = async (p) => {
+    setBusy(p);
+    try { const { data } = await api.post(`/zernio/connect/${p}`, {}); window.location.href = data.auth_url; }
+    catch (e) { setMsg(e?.response?.data?.detail || "Could not start the connection."); setBusy(""); }
+  };
+  const remove = async (id) => {
+    setBusy(id);
+    try { await api.delete(`/zernio/accounts/${id}`); await load(); } catch (e) { setMsg(e?.response?.data?.detail || "Could not disconnect."); }
+    finally { setBusy(""); }
+  };
+  const label = { linkedin: "LinkedIn", facebook: "Facebook Page", instagram: "Instagram", twitter: "X", threads: "Threads" };
+  return (
+    <div className="mb-8 rounded-2xl p-5" data-testid="zernio-accounts" style={{ border: "1px solid var(--border)", background: "var(--bg-surface)" }}>
+      <h2 className="text-lg font-bold" style={{ fontFamily: "Outfit", color: "var(--text-primary)" }}>Connect your social accounts</h2>
+      <p className="text-sm mt-1 mb-4" style={{ color: "var(--text-muted)" }}>
+        Recommended. Click a network, log in, and your webinar posts go out from that account. Works for LinkedIn company pages, Facebook Pages and Instagram business accounts.
+      </p>
+      {msg && <div className="text-sm mb-3" style={{ color: "var(--text-secondary)" }}>{msg}</div>}
+      {d.error && <div className="text-sm mb-3 text-amber-500">{d.error}</div>}
+      <div className="flex flex-wrap gap-2 mb-4">
+        {d.platforms.map(p => (
+          <button key={p} onClick={() => connect(p)} disabled={!!busy} data-testid={`zernio-connect-${p}`}
+            className="px-4 py-2 rounded-xl text-sm font-bold text-white bg-orange-600 hover:bg-orange-500 disabled:opacity-50">
+            {busy === p ? "Opening…" : `Connect ${label[p] || p}`}
+          </button>
+        ))}
+      </div>
+      {d.accounts.length > 0 && (
+        <div className="space-y-2">
+          {d.accounts.map(a => (
+            <div key={a.id} className="flex items-center justify-between rounded-xl px-3 py-2" style={{ background: "var(--bg-sunken)" }}>
+              <span className="text-sm" style={{ color: "var(--text-primary)" }}>
+                <Check size={13} className="inline mr-1 text-emerald-500" />{label[a.platform] || a.platform}: {a.name}
+              </span>
+              <button onClick={() => remove(a.id)} disabled={busy === a.id} className="text-xs font-semibold" style={{ color: "var(--text-muted)" }}>Disconnect</button>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
 }
