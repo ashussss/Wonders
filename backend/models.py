@@ -54,6 +54,7 @@ class RegistrantIn(BaseModel):
     email: EmailStr
     phone: Optional[str] = None
     source: str = "form"
+    whatsapp_consent: Optional[bool] = None   # ticked on the public form; recorded with time and source
 
 
 class TouchPatch(BaseModel):
