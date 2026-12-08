@@ -5,6 +5,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
+import { execSync } from "node:child_process";
 
 const SITE = "https://showupai.live";
 const API = (process.env.REACT_APP_BACKEND_URL || "https://showup-backend-2bfj.onrender.com") + "/api";
@@ -109,8 +110,23 @@ const STYLE = `<style>.pr{max-width:720px;margin:0 auto;padding:24px;font-family
 .pr pre{white-space:pre-wrap;background:#f6f6f6;padding:12px;border-radius:8px}
 .pr .qa{background:#f6f6f6;border-left:4px solid #EA580C;padding:4px 16px;border-radius:8px}</style>`;
 
+// Same footer on every prerendered page: About/Privacy/contact links and the founder are trust signals for search and AI answers.
+const SITE_FOOTER = `<footer><p>© ShowUpAI · <a href="/about">About</a> · <a href="/blog">Blog</a> · <a href="/tools">Free tools</a> · <a href="/compare">Compare</a> · <a href="/privacy">Privacy</a></p>
+<p>Built by <a href="/about">Ashutosh Kumar Singh</a>, B2B marketer with 13+ years in SEO, content, demand generation and events.</p>
+<address>Contact: <a href="mailto:hello@showupai.live">hello@showupai.live</a></address></footer>`;
+
 function withRoot(shell, html) {
+  if (!html.includes("<footer")) html += SITE_FOOTER;
   return shell.replace(/<div id="root"><\/div>/, `<div id="root">${STYLE}<div class="pr">${html}</div></div>`);
+}
+
+// Last real change to the compare/tools copy (git date of seoPages.js), shown as dateModified on those pages.
+function seoUpdated(fallback) {
+  try {
+    const d = execSync("git log -1 --format=%cs -- src/lib/seoPages.js", { cwd: path.join(path.dirname(new URL(import.meta.url).pathname), ".."), stdio: ["ignore", "pipe", "ignore"] }).toString().trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(d)) return d;
+  } catch (e) { /* shallow or no git: use fallback */ }
+  return fallback;
 }
 
 function graphFrom(shell) {
@@ -122,7 +138,7 @@ function homeHtml(graph, posts) {
   const app = graph.find((n) => n["@type"] === "SoftwareApplication") || {};
   const faq = (graph.find((n) => n["@type"] === "FAQPage") || {}).mainEntity || [];
   const offers = ((app.offers || {}).offers) || [];
-  return `<header><p><a href="/">ShowUpAI</a> · <a href="/blog">Blog</a> · <a href="/webinar-attendance">Webinar attendance guide</a> · <a href="/tools">Free tools</a> · <a href="/compare">Compare</a> · <a href="/about">About</a> · <a href="/register">Start free trial</a></p></header>
+  return `<header><nav aria-label="Main"><a href="/">ShowUpAI</a> · <a href="/blog">Blog</a> · <a href="/webinar-attendance">Webinar attendance guide</a> · <a href="/tools">Free tools</a> · <a href="/compare">Compare</a> · <a href="/about">About</a> · <a href="/register">Start free trial</a></nav></header>
 <main>
 <h1>Make people actually show up for your webinar</h1>
 <p class="hero-description">${esc(app.description || "")}</p>
@@ -143,11 +159,11 @@ function homeHtml(graph, posts) {
 ${faq.map((q) => `<h3>${esc(q.name)}</h3><p>${esc((q.acceptedAnswer || {}).text || "")}</p>`).join("\n")}
 ${posts && posts.length ? `<h2>Latest from the blog</h2><ul>${posts.slice(0, 6).map((p) => `<li><a href="/blog/${esc(p.slug)}">${esc(p.title)}</a></li>`).join("")}</ul>` : ""}
 </main>
-<footer><p>© ShowUpAI · <a href="/about">About</a> · <a href="/blog">Blog</a> · <a href="/privacy">Privacy</a> · <a href="mailto:hello@showupai.live">hello@showupai.live</a></p></footer>`;
+${SITE_FOOTER}`;
 }
 
 function aboutHtml() {
-  return `<header><p><a href="/">ShowUpAI</a> · <a href="/blog">Blog</a> · <a href="/about">About</a></p></header>
+  return `<header><nav aria-label="Main"><a href="/">ShowUpAI</a> · <a href="/blog">Blog</a> · <a href="/about">About</a></nav></header>
 <main><h1>About ShowUpAI</h1>
 <p>ShowUpAI is webinar attendance software. It exists for one reason: to make the people who register for your webinar actually show up.</p>
 <h2>What we do</h2><p>You add a webinar, and ShowUpAI writes, schedules and sends an 11-touch reminder sequence across email, LinkedIn, Facebook, Instagram, WhatsApp/SMS, Circle.so and calendar invites. It starts three weeks before the event with value-led touches, moves to urgency and the join link, and ends with separate follow-ups for attendees and no-shows. You approve every message before it goes out.</p>
@@ -159,7 +175,7 @@ function aboutHtml() {
 }
 
 function waitlistHtml() {
-  return `<header><p><a href="/">ShowUpAI</a> · <a href="/blog">Blog</a> · <a href="/about">About</a> · <a href="/login">Sign in</a></p></header>
+  return `<header><nav aria-label="Main"><a href="/">ShowUpAI</a> · <a href="/blog">Blog</a> · <a href="/about">About</a> · <a href="/login">Sign in</a></nav></header>
 <main><h1>Join the ShowUpAI waitlist</h1>
 <p>Stop losing your registrants. ShowUpAI writes personalised reminder touches for every webinar across email, LinkedIn, WhatsApp, Instagram and more. You approve every message. They show up.</p>
 <h2>What early access gets you</h2><ul><li>3 months free for early access members</li><li>AI-written reminder sequence for each webinar, from registration to no-show follow-up</li><li>Multi-channel sends: email, LinkedIn, Facebook, Instagram, WhatsApp/SMS, Circle.so and calendar invites</li><li>No credit card required</li></ul>
@@ -192,7 +208,7 @@ async function writeSitemap() {
 }
 
 // Compare pages, free tools and the pillar guide (content in src/lib/seoPages.js, shared with the React pages)
-const SEO_NAV = `<header><p><a href="/">ShowUpAI</a> · <a href="/webinar-attendance">Webinar attendance guide</a> · <a href="/tools">Free tools</a> · <a href="/compare">Compare</a> · <a href="/blog">Blog</a> · <a href="/register">Start free trial</a></p></header>`;
+const SEO_NAV = `<header><nav aria-label="Main"><a href="/">ShowUpAI</a> · <a href="/webinar-attendance">Webinar attendance guide</a> · <a href="/tools">Free tools</a> · <a href="/compare">Compare</a> · <a href="/blog">Blog</a> · <a href="/register">Start free trial</a></nav></header>`;
 const faqLd = (items) => ({ "@type": "FAQPage", mainEntity: items.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) });
 const faqHtml = (items) => `<h2>Frequently asked questions</h2>${items.map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join("")}`;
 const crumbs = (items) => ({ "@type": "BreadcrumbList", itemListElement: items.map(([name, url], i) => ({ "@type": "ListItem", position: i + 1, name, item: url })) });
@@ -206,6 +222,8 @@ async function writeSeoPages(shell, list) {
     fs.writeFileSync(file, withRoot(setHead(shell, { image: `${SITE}/og-image.png`, type: "website", ...head }), html));
   };
   const cta = `<p><a href="/register">Start your 14-day free trial of ShowUpAI</a> (no card required)</p>`;
+  const UPDATED = seoUpdated(S.BEST.updated);
+  const updatedP = `<p>Updated <time datetime="${UPDATED}">${UPDATED}</time> · By <a href="/about">Ashutosh Kumar Singh</a></p>`;
   let n = 0;
 
   for (const [key, c] of Object.entries(S.COMPARE)) {
@@ -216,10 +234,10 @@ async function writeSeoPages(shell, list) {
     out(`compare/${key}.html`, {
       title: S.pageTitle(c.title), description: c.description, url,
       jsonld: { "@context": "https://schema.org", "@graph": [
-        { "@type": "WebPage", "@id": `${url}#webpage`, url, name: c.title, description: c.description,
+        { "@type": "WebPage", "@id": `${url}#webpage`, url, name: c.title, description: c.description, dateModified: UPDATED,
           about: [{ "@id": `${SITE}/#software` }, { "@type": "SoftwareApplication", name: c.name }], isPartOf: { "@id": `${SITE}/#website` } },
         crumbs([["Compare", `${SITE}/compare`], [`ShowUpAI vs ${c.name}`, url]]), faqLd(faq)] },
-    }, `${SEO_NAV}<main><article><h1>${esc(c.title)}</h1>
+    }, `${SEO_NAV}<main><article><h1>${esc(c.title)}</h1>${updatedP}
 <div class="qa"><p><strong>Short answer:</strong> ${esc(c.name)} is a ${esc(c.kind)}. ShowUpAI is webinar attendance software that works alongside it. ${esc(c.together)}</p></div>
 <p>${esc(c.intro)}</p>
 <h2>ShowUpAI vs ${esc(c.name)} at a glance</h2>
@@ -233,9 +251,9 @@ ${cta}<h2>Other comparisons</h2><ul>${others}</ul></article></main>`);
     n++;
   }
   out("compare.html", { title: S.pageTitle(S.COMPARE_INDEX.title), description: S.COMPARE_INDEX.description, url: `${SITE}/compare`,
-    jsonld: { "@context": "https://schema.org", "@type": "CollectionPage", url: `${SITE}/compare`, name: S.COMPARE_INDEX.title,
+    jsonld: { "@context": "https://schema.org", "@type": "CollectionPage", url: `${SITE}/compare`, name: S.COMPARE_INDEX.title, dateModified: UPDATED,
       hasPart: Object.entries(S.COMPARE).map(([k, v]) => ({ "@type": "WebPage", name: `ShowUpAI vs ${v.name}`, url: `${SITE}/compare/${k}` })) } },
-    `${SEO_NAV}<main><h1>${esc(S.COMPARE_INDEX.title)}</h1><p>ShowUpAI doesn't host webinars. It works alongside your webinar platform and handles what happens between registration and start time.</p>
+    `${SEO_NAV}<main><h1>${esc(S.COMPARE_INDEX.title)}</h1>${updatedP}<p>ShowUpAI doesn't host webinars. It works alongside your webinar platform and handles what happens between registration and start time.</p>
 <p>Comparing several tools at once? See <a href="/${S.BEST.slug}">the best webinar reminder software, compared</a>.</p>
 <ul>${Object.entries(S.COMPARE).map(([k, v]) => `<li><a href="/compare/${k}">ShowUpAI vs ${esc(v.name)}</a>: ${esc(v.description)}</li>`).join("")}</ul>${cta}</main>`);
 
@@ -259,7 +277,7 @@ ${i ? `<p><a href="${esc(link)}">ShowUpAI vs ${esc(name)}: full comparison</a></
       title: B.seoTitle, description: B.description, url: burl,
       jsonld: { "@context": "https://schema.org", "@graph": [
         { "@type": "Article", "@id": `${burl}#article`, headline: B.title, description: B.description, url: burl,
-          dateModified: B.updated, author: { "@id": `${SITE}/#organization` }, publisher: { "@id": `${SITE}/#organization` } },
+          datePublished: "2026-11-18", dateModified: B.updated, author: { "@type": "Person", name: "Ashutosh Kumar Singh", url: `${SITE}/about` }, publisher: { "@id": `${SITE}/#organization` } },
         { "@type": "ItemList", name: B.title, itemListElement: entries.map(([name, , , , , link], i) => ({
           "@type": "ListItem", position: i + 1, name, url: link })) },
         crumbs([["Compare", `${SITE}/compare`], [B.title, burl]]), faqLd(B.faq)] },
@@ -302,10 +320,10 @@ ${faqHtml(B.faq)}
       title: S.pageTitle(t.title), description: t.description, url,
       jsonld: { "@context": "https://schema.org", "@graph": [
         { "@type": "WebApplication", "@id": `${url}#app`, name: t.name, url, description: t.description, applicationCategory: "BusinessApplication",
-          operatingSystem: "Web", isAccessibleForFree: true, offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+          operatingSystem: "Web", isAccessibleForFree: true, dateModified: UPDATED, offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
           publisher: { "@id": `${SITE}/#organization` } },
         crumbs([["Free tools", `${SITE}/tools`], [t.name, url]]), faqLd(t.faq)] },
-    }, `${SEO_NAV}<main><article><h1>${esc(t.title)}</h1><div class="qa"><p>${esc(t.intro)}</p></div>
+    }, `${SEO_NAV}<main><article><h1>${esc(t.title)}</h1>${updatedP}<div class="qa"><p>${esc(t.intro)}</p></div>
 <p>The interactive tool loads in your browser. Free, no sign-up. You can also embed it on your own website: copy the embed code on this page.</p>
 ${key !== "webinar-title-generator" ? `<h2>Free 11-touch attendance plan</h2><p>After the calculation, enter your webinar date to get a dated reminder plan (what to send, on which channel, and when) and a calendar file (.ics) with every touch.</p><ol>${S.PLAN_TOUCHES.map((t) => `<li><strong>${esc(t.title)}</strong> (${esc(t.channel)}): ${esc(t.tip)}</li>`).join("")}</ol>` : ""}
 <h2>How it works</h2><ul>${t.how.map((h) => `<li>${esc(h)}</li>`).join("")}</ul>
@@ -320,9 +338,9 @@ ${faqHtml(t.faq)}
     n++;
   }
   out("tools.html", { title: S.pageTitle(S.TOOLS_INDEX.title), description: S.TOOLS_INDEX.description, url: `${SITE}/tools`,
-    jsonld: { "@context": "https://schema.org", "@type": "CollectionPage", url: `${SITE}/tools`, name: "Free webinar tools",
+    jsonld: { "@context": "https://schema.org", "@type": "CollectionPage", url: `${SITE}/tools`, name: "Free webinar tools", dateModified: UPDATED,
       hasPart: Object.entries(S.TOOLS).map(([k, v]) => ({ "@type": "WebApplication", name: v.name, url: `${SITE}/tools/${k}` })) } },
-    `${SEO_NAV}<main><h1>Free webinar tools</h1><p>${esc(S.TOOLS_INDEX.description)}</p>
+    `${SEO_NAV}<main><h1>Free webinar tools</h1>${updatedP}<p>${esc(S.TOOLS_INDEX.description)}</p>
 <ul>${Object.entries(S.TOOLS).map(([k, v]) => `<li><a href="/tools/${k}">${esc(v.name)}</a>: ${esc(v.description)}</li>`).join("")}</ul>
 ${(S.TOOLS_INDEX.sections || []).map((x) => `<h2>${esc(x.h)}</h2><p>${esc(x.p)}</p>`).join("")}${cta}</main>`);
 
@@ -360,8 +378,11 @@ async function main() {
   // SPA fallback for every non-prerendered route (/_redirects: /* -> /spa.html). No homepage canonical or
   // og:url: a post published after the last Netlify build was served this file with canonical "/", so Google
   // folded it into the homepage. React (BlogPost.jsx) sets the right canonical once it renders.
-  fs.writeFileSync(path.join(BUILD, "spa.html"),
-    shell.replace(/\s*<link rel="canonical"[^>]*>/, "").replace(/\s*<meta property="og:url"[^>]*>/, ""));
+  const spa = shell.replace(/\s*<link rel="canonical"[^>]*>/, "").replace(/\s*<meta property="og:url"[^>]*>/, "");
+  // /blog/* not yet prerendered (post published after the last build) stays indexable; React sets its canonical.
+  fs.writeFileSync(path.join(BUILD, "spa-blog.html"), spa);
+  // Every other unknown URL (typos, old links, app routes) is a soft 404: keep it out of the index.
+  fs.writeFileSync(path.join(BUILD, "spa.html"), spa.replace(/<meta name="robots"[^>]*>/, '<meta name="robots" content="noindex, follow" />'));
 
   const list = await getJSON(`${API}/blog`);
   await writeSitemap();
@@ -403,7 +424,7 @@ async function main() {
       url: `${SITE}/privacy`, image: `${SITE}/og-image.png`, type: "website",
       jsonld: { "@context": "https://schema.org", "@type": "WebPage", "@id": `${SITE}/privacy#webpage`, url: `${SITE}/privacy`,
         name: "ShowUpAI Privacy Policy", dateModified: PRIVACY_UPDATED, about: { "@id": `${SITE}/#organization` }, isPartOf: { "@id": `${SITE}/#website` } },
-    }), `<header><p><a href="/">ShowUpAI</a> · <a href="/blog">Blog</a> · <a href="/about">About</a></p></header>
+    }), `<header><nav aria-label="Main"><a href="/">ShowUpAI</a> · <a href="/blog">Blog</a> · <a href="/about">About</a></nav></header>
 <main><h1>Privacy Policy</h1><p>Last updated <time datetime="${PRIVACY_UPDATED}">${PRIVACY_UPDATED}</time></p>
 ${bodyHtml(md, PRIVACY_MD)}</main>`));
   } catch (e) {
@@ -442,7 +463,7 @@ ${bodyHtml(md, PRIVACY_MD)}</main>`));
   if (missed.length) console.log(`[prerender] could not load ${missed.length} post(s): ${missed.join(", ")}`);
   if (missed.length > Math.max(3, list.length * 0.05)) throw new BuildFailure(`${missed.length} of ${list.length} posts failed to load`);
 
-  const nav = `<p><a href="/">ShowUpAI</a> · <a href="/blog">Blog</a></p>`;
+  const nav = `<header><nav aria-label="Main"><a href="/">ShowUpAI</a> · <a href="/blog">Blog</a> · <a href="/webinar-attendance">Webinar attendance guide</a> · <a href="/tools">Free tools</a> · <a href="/compare">Compare</a> · <a href="/about">About</a></nav></header>`;
   // Off-topic posts stay reachable but carry noindex and are left out of the index, RSS, llms.txt and related links,
   // so Google spends its crawl on the posts that match what the site is about.
   const indexed = posts.filter((p) => !p.noindex);

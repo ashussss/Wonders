@@ -2,6 +2,8 @@
 # AI crawlers explicitly welcomed — we are GEO/AEO optimised
 
 User-agent: *
+# Content Signals (contentsignals.org): OK to show in search, use in AI answers, and train on.
+Content-Signal: search=yes, ai-input=yes, ai-train=yes
 Allow: /
 Allow: /llms.txt
 Allow: /sitemap.xml

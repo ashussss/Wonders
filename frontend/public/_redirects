@@ -14,4 +14,7 @@
 /blog/optimizing-webinar-cta-placement-for-sales  /blog/optimizing-webinar-cta-placement-for-maximum-click-through  301!
 
 /sitemap.xml  https://showup-backend-2bfj.onrender.com/api/sitemap.xml  200
+# Blog posts newer than the last build: indexable shell (React sets the canonical)
+/blog/*  /spa-blog.html  200
+# Everything else unknown: noindex shell (avoids indexable soft 404s)
 /*    /spa.html   200
