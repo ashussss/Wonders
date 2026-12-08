@@ -10,6 +10,7 @@ import AdHocPostDialog from "@/components/AdHocPostDialog";
 import { toast } from "sonner";
 import AddContactsDialog from "@/components/AddContactsDialog";
 import { CampaignStatus, InviteContacts } from "@/components/CampaignStatus";
+import { AttendanceFunnel } from "@/components/AttendanceFunnel";
 
 const CHANNELS = ["email","linkedin","linkedin_personal","facebook","instagram","whatsapp","circle"];
 
@@ -394,7 +395,7 @@ export default function WebinarDetail() {
         </div>
 
         {tab === "plan" && <PlanTab webinar={w} touches={touches} onChange={(signal) => { reload(); if(signal === "approved") setTab("content"); }} />}
-        {tab === "status" && <CampaignStatus webinar={w} />}
+        {tab === "status" && <><CampaignStatus webinar={w} /><AttendanceFunnel webinar={w} /></>}
         {tab === "registrants" && <RegistrantsTab key={contactsVer} webinar={w} regs={registrants} onChange={reload} />}
         {tab === "leadmagnets" && <LeadMagnetsTab webinar={w} lm={lm} onChange={reload} />}
         {w.attendee_count > 0 && tab === "plan" && <ShowUpScoreCard webinar={w} />}
