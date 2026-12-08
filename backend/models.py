@@ -44,6 +44,9 @@ class WebinarPatch(BaseModel):
     after_signup_url: Optional[str] = None
     share_targets: Optional[str] = None
     recording_url: Optional[str] = None
+    lead_magnet_url: Optional[str] = None      # host's own guide; else the generated one-pager PDF
+    lead_magnet_title: Optional[str] = None
+    lead_magnet_in_emails: Optional[bool] = None
     status: Optional[str] = None
     custom_context: Optional[str] = None
     key_topics: Optional[str] = None
