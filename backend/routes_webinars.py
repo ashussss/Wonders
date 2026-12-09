@@ -325,6 +325,8 @@ async def public_register(wid: str, data: RegistrantIn, request: Request):
     reg = {"id": str(uuid.uuid4()), "webinar_id": wid, "owner_id": w["owner_id"],
            "name": data.name, "email": data.email.lower(), "phone": data.phone,
            "source": data.source, "attended": False, "registered_at": now_iso()}
+    if data.phone and data.whatsapp_consent is not None:
+        reg["consent"] = {"whatsapp_sms": bool(data.whatsapp_consent), "at": now_iso(), "source": "registration_form"}
     await db.registrants.insert_one(reg)
     await invites.mark_registered(db, wid, reg["email"])
     asyncio.create_task(_confirm_registrant(wid, reg["id"]))

@@ -21,7 +21,7 @@ function whenText(info) {
 export default function PublicRegister() {
   const { wid } = useParams();
   const [info, setInfo] = useState(null);
-  const [form, setForm] = useState({ name: "", email: "", phone: "" });
+  const [form, setForm] = useState({ name: "", email: "", phone: "", whatsapp_consent: false });
   const [done, setDone] = useState(false);
   const [nextUrl, setNextUrl] = useState("");
   const [busy, setBusy] = useState(false);
@@ -88,14 +88,27 @@ export default function PublicRegister() {
                 <input data-testid="pr-email" type="email" required value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} className={input} />
               </div>
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-1">Phone (optional)</label>
-                <input data-testid="pr-phone" value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} className={input} />
+                <label className="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-1">Mobile number (optional)</label>
+                <input data-testid="pr-phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="+44 7700 900123"
+                  value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} className={input} />
+                {form.phone.trim() && (
+                  <label className="mt-2 flex items-start gap-2 text-xs text-gray-400">
+                    <input data-testid="pr-whatsapp-consent" type="checkbox" className="mt-0.5"
+                      checked={form.whatsapp_consent} onChange={e => setForm({ ...form, whatsapp_consent: e.target.checked })} />
+                    <span>Text me a reminder and the join link on WhatsApp or SMS before it starts. You can reply STOP any time.</span>
+                  </label>
+                )}
               </div>
               {err && <div className="text-sm text-red-500">{err}</div>}
               <button data-testid="pr-submit" disabled={busy} className="w-full font-semibold py-2.5 rounded-md disabled:opacity-50"
                 style={{ background: btn, color: btnText }}>
                 {busy ? "Saving your seat…" : (info?.cta_label || "Save my free seat")}
               </button>
+              <p data-testid="pr-privacy" className="text-[11px] leading-snug text-gray-500">
+                {info?.brand_name || "The host"} uses your details only to send you the joining link, reminders and
+                follow-ups for this session, under UK GDPR. We never sell your data. Every email has an unsubscribe
+                link, and you can ask us to delete your details at any time.
+              </p>
             </form>
           )}
           <div className="text-[11px] text-gray-600 mt-6 text-center">Powered by ShowUp AI</div>

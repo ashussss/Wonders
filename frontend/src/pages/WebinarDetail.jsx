@@ -10,6 +10,7 @@ import AdHocPostDialog from "@/components/AdHocPostDialog";
 import { toast } from "sonner";
 import AddContactsDialog from "@/components/AddContactsDialog";
 import { CampaignStatus, InviteContacts } from "@/components/CampaignStatus";
+import { AttendanceFunnel } from "@/components/AttendanceFunnel";
 
 const CHANNELS = ["email","linkedin","linkedin_personal","facebook","instagram","whatsapp","circle"];
 
@@ -394,7 +395,7 @@ export default function WebinarDetail() {
         </div>
 
         {tab === "plan" && <PlanTab webinar={w} touches={touches} onChange={(signal) => { reload(); if(signal === "approved") setTab("content"); }} />}
-        {tab === "status" && <CampaignStatus webinar={w} />}
+        {tab === "status" && <><CampaignStatus webinar={w} /><AttendanceFunnel webinar={w} /></>}
         {tab === "registrants" && <RegistrantsTab key={contactsVer} webinar={w} regs={registrants} onChange={reload} />}
         {tab === "leadmagnets" && <LeadMagnetsTab webinar={w} lm={lm} onChange={reload} />}
         {w.attendee_count > 0 && tab === "plan" && <ShowUpScoreCard webinar={w} />}
@@ -917,6 +918,42 @@ function RegistrantsTab({ webinar, regs, onChange }) {
   );
 }
 
+// The lead magnet that rides along with the emails (backend lead_magnet_touch.py).
+function LeadMagnetInEmails({ webinar, onChange }) {
+  const [url, setUrl] = useState(webinar.lead_magnet_url || "");
+  const [title, setTitle] = useState(webinar.lead_magnet_title || "");
+  const [on, setOn] = useState(webinar.lead_magnet_in_emails !== false);
+  const [busy, setBusy] = useState(false);
+  const save = async () => {
+    const u = url.trim();
+    if (u && !/^https?:\/\//.test(u)) { toast.error("The link must start with https://"); return; }
+    setBusy(true);
+    try {
+      await api.patch(`/webinars/${webinar.id}`, { lead_magnet_url: u, lead_magnet_title: title.trim(), lead_magnet_in_emails: on });
+      toast.success("Saved"); onChange && onChange();
+    } catch { toast.error("Couldn't save"); } finally { setBusy(false); }
+  };
+  return (
+    <div className="px-4 py-3.5 rounded-xl border" style={{ borderColor: "var(--border)" }} data-testid="lm-in-emails">
+      <label className="flex items-center gap-2 text-sm font-semibold">
+        <input type="checkbox" data-testid="lm-in-emails-toggle" checked={on} onChange={e => setOn(e.target.checked)} />
+        Send the lead magnet with the emails
+      </label>
+      <p className="text-xs mt-1 mb-2" style={{ color: "var(--text-tertiary)" }}>
+        Registrants get the link in the confirmation, the case-study email, the day-before email and the no-show follow-up.
+        People on the invite list are told they get it when they register. Leave the link empty to use the one-pager PDF below.
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <input data-testid="lm-url" value={url} onChange={e => setUrl(e.target.value)} placeholder="https://… your guide or PDF (optional)"
+          className="flex-1 min-w-[220px] border rounded px-2 py-1 text-sm bg-transparent" />
+        <input data-testid="lm-title" value={title} onChange={e => setTitle(e.target.value)} placeholder="Guide name, e.g. Supply Staff Budget Guide"
+          className="flex-1 min-w-[200px] border rounded px-2 py-1 text-sm bg-transparent" />
+        <button data-testid="lm-save" disabled={busy} onClick={save} className="px-3 py-1 rounded border text-sm">{busy ? "Saving…" : "Save"}</button>
+      </div>
+    </div>
+  );
+}
+
 function LeadMagnetsTab({ webinar, lm, onChange }) {
   const { isDark } = useTheme();
   const content = lm?.ai_content || {};
@@ -976,6 +1013,7 @@ function LeadMagnetsTab({ webinar, lm, onChange }) {
 
   return (
     <div className="space-y-4" data-testid="lead-magnets-tab">
+      <LeadMagnetInEmails webinar={webinar} onChange={onChange} />
       <div className="flex items-start gap-3 px-4 py-3.5 rounded-xl border border-amber-500/20 bg-amber-500/5" data-testid="lm-warning">
         <AlertTriangle size={16} className="text-amber-400 shrink-0 mt-0.5" />
         <div>

@@ -11,6 +11,8 @@ from fastapi.responses import Response, StreamingResponse
 
 from database import db, social_images_fs, showup_scores_fs
 from auth_utils import get_user, now_iso
+import attendance
+import lead_magnet_touch
 from senders import dispatch as send_dispatch
 from files import build_ics, build_one_pager_pdf
 from integrations import circle_sync_members, circle_diagnose, linkedin_list_events
@@ -453,6 +455,13 @@ async def _deliver_touch(t: Dict[str, Any], settings: Dict[str, Any], public_bac
     brand = await brand_kit.resolve(db, w.get("owner_id") or t.get("owner_id") or "", public_backend_url)
     settings = {**settings, "_brand": brand}
     labels = link_labels(w, brand.get("cta_label") or "")
+    magnet = None
+    if "email" in (t.get("channels") or []):
+        try:
+            magnet = lead_magnet_touch.lead_magnet(
+                w, await db.lead_magnets.find_one({"webinar_id": w["id"]}, {"_id": 0}), public_backend_url)
+        except Exception as e:  # noqa: BLE001
+            logger.warning(f"lead magnet for {t.get('id')} unavailable: {e}")
 
     # The touch's card (tips, case study, poll, checklist...) goes with every channel.
     card_url = None
@@ -486,6 +495,7 @@ async def _deliver_touch(t: Dict[str, Any], settings: Dict[str, Any], public_bac
                 # Their own copy (written for people who haven't registered), else the registrant email.
                 ic = ai_ch.get("email_invite", {}).get(variant_key) or {}
                 i_subject, i_body = (ic.get("subject") or subject, ic["body"]) if ic.get("body") else (subject, body)
+                i_body = lead_magnet_touch.add_to_email(i_body, t.get("touch_num"), magnet, invite=True)
                 delivery_log.append(await _email_invitees(invitees, w, settings, i_subject, i_body, card_url, labels,
                                                           touch_id=t.get("id", ""),
                                                           scheduled_at=t.get("scheduled_at")))
@@ -496,16 +506,21 @@ async def _deliver_touch(t: Dict[str, Any], settings: Dict[str, Any], public_bac
                     delivery_log.append({"channel": ch, "ok": False,
                                           "detail": "No recipients in audience — share the registration link first"})
                 continue
+            r_body = lead_magnet_touch.add_to_email(body, t.get("touch_num"), magnet) if ch == "email" else body
             for r in regs:
                 if ch == "email" and not r.get("email") or ch == "whatsapp" and not r.get("phone"):
                     continue
                 res = await send_dispatch(ch, settings,
                                            to_email=r.get("email"), to_phone=r.get("phone"),
-                                           subject=render(subject, w, ch, r), body=render(body, w, ch, r),
+                                           subject=render(subject, w, ch, r), body=render(r_body, w, ch, r),
                                            ics_bytes=ics_bytes if ch == "email" else None, image_url=card_url,
                                            link_labels=labels)
                 delivery_log.append({"channel": ch, "recipient": r.get("email") or r.get("phone"),
                                       "ok": res.get("ok"), "detail": res.get("detail")})
+                await attendance.record_message(db, owner_id=w.get("owner_id") or "", webinar_id=w["id"], channel=ch,
+                                                audience="registrant", recipient=r.get("email") or r.get("phone") or "",
+                                                res=res, touch_id=t.get("id", ""), touch_num=t.get("touch_num"),
+                                                scheduled_at=t.get("scheduled_at"))
                 if ch == "email" and res.get("ok"):
                     await email_quota.use(db, w.get("owner_id") or "", settings)
         else:
@@ -569,6 +584,8 @@ async def _email_invitees(invitees: List[Dict[str, Any]], w: Dict[str, Any], set
                                   body=render(body, w, "email", r, invite=True),
                                   image_url=card_url, link_labels=labels,
                                   unsubscribe_url=invites.unsubscribe_url(r["id"]), unsubscribe_reason=reason)
+        await attendance.record_message(db, owner_id=owner, webinar_id=w["id"], channel="email", audience="invitee",
+                                        recipient=r["email"], res=res, touch_id=touch_id, scheduled_at=scheduled_at)
         if res.get("ok"):
             sent += 1
             if left is not None:
@@ -704,12 +721,23 @@ async def send_confirmation(wid: str, reg_id: str) -> Dict[str, Any]:
         c = c if c and c.get("body") else DEFAULT_CONFIRMATION.get(ch)
         if not c:
             continue
+        c_body = c["body"]
+        if ch == "email":
+            try:
+                c_body = lead_magnet_touch.add_to_email(c_body, 1, lead_magnet_touch.lead_magnet(
+                    w, await db.lead_magnets.find_one({"webinar_id": wid}, {"_id": 0}),
+                    os.environ.get("PUBLIC_BACKEND_URL", "")))
+            except Exception as e:  # noqa: BLE001
+                logger.warning(f"lead magnet for confirmation {wid}: {e}")
         res = await send_dispatch(ch, settings, to_email=reg.get("email"), to_phone=reg.get("phone"),
                                   subject=render(c.get("subject") or "You're in: {{webinar_title}}", w, ch, reg),
-                                  body=render(c["body"], w, ch, reg),
+                                  body=render(c_body, w, ch, reg),
                                   ics_bytes=build_ics(w) if ch == "email" else None,
                                   link_labels=link_labels(w, (settings.get("_brand") or {}).get("cta_label") or ""))
         log.append({"channel": ch, "ok": res.get("ok"), "detail": res.get("detail")})
+        await attendance.record_message(db, owner_id=w.get("owner_id") or "", webinar_id=wid, channel=ch,
+                                        audience="confirmation", recipient=reg.get("email") if ch == "email"
+                                        else reg.get("phone") or "", res=res, touch_id=t1.get("id", ""), touch_num=1)
     ok = any(x["ok"] for x in log)
     await db.registrants.update_one({"id": reg_id}, {"$set": {
         "confirmation_sent_at": now_iso() if ok else None, "confirmation_log": log}})

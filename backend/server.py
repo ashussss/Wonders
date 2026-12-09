@@ -18,6 +18,8 @@ from routes_gsc import router as gsc_router
 from routes_blog import publish_due
 from routes_social import router as social_router
 from routes_leads import router as leads_router
+from routes_attendance import router as attendance_router
+import attendance
 import social
 import pseo
 import seo_autopilot
@@ -36,6 +38,7 @@ logger = logging.getLogger("showup")
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
+    await attendance.ensure_indexes(client)
     scheduler.add_job(scheduler_tick, "interval", minutes=1, id="touch-tick", replace_existing=True)
     # Blog: publish scheduled posts (and seed hand-written ones) every 10 minutes
     scheduler.add_job(publish_due, "interval", minutes=10, id="blog-publish-due", replace_existing=True,
@@ -92,6 +95,7 @@ app.include_router(auth_router)
 app.include_router(webinars_router)
 app.include_router(settings_router)
 app.include_router(delivery_router)
+app.include_router(attendance_router)
 app.include_router(blog_router)
 app.include_router(gsc_router)
 app.include_router(social_router)

@@ -31,17 +31,21 @@ export default function Dashboard() {
     const [wr] = await Promise.all([
       api.get("/webinars"),
     ]);
-    setWebinars(wr.data);
-    // Load all registrants across webinars
-    const allRegs = [];
-    for (const w of wr.data.slice(0, 10)) {
-      try {
-        const rr = await api.get(`/webinars/${w.id}/registrants`);
-        rr.data.forEach(r => allRegs.push({ ...r, webinar_title: w.title, webinar_id: w.id }));
-      } catch(e) {}
-    }
-    setRegistrants(allRegs);
+    const now = Date.now();
+    const t = w => new Date(w.starts_at).getTime() || 0;
+    const sorted = [...wr.data].sort((a, b) => {
+      const ua = t(a) >= now, ub = t(b) >= now;
+      if (ua !== ub) return ua ? -1 : 1;
+      return ua ? t(a) - t(b) : t(b) - t(a);
+    });
+    setWebinars(sorted);
     setLoading(false);
+    // Registrants of the 10 most relevant webinars, fetched together (was one after another).
+    const lists = await Promise.all(sorted.slice(0, 10).map(w =>
+      api.get(`/webinars/${w.id}/registrants`)
+        .then(rr => rr.data.map(r => ({ ...r, webinar_title: w.title, webinar_id: w.id })))
+        .catch(() => [])));
+    setRegistrants(lists.flat());
   };
   useEffect(() => { load(); }, []);
 
@@ -60,15 +64,20 @@ export default function Dashboard() {
     }
   };
 
+  // Average only over webinars whose attendance was recorded: a webinar with no data isn't 0%.
+  const measured = webinars.filter(w => w.registrant_count > 0 && w.attendee_count > 0);
   const stats = {
     total: webinars.length,
-    upcoming: webinars.filter(w => w.status !== "completed").length,
-    avgRate: webinars.filter(w => w.registrant_count > 0).length
-      ? (webinars.filter(w => w.registrant_count > 0).reduce((s, w) => s + w.attendance_rate, 0) /
-        webinars.filter(w => w.registrant_count > 0).length).toFixed(1)
+    upcoming: webinars.filter(w => (new Date(w.starts_at).getTime() || 0) >= Date.now()).length,
+    avgRate: measured.length
+      ? (measured.reduce((s, w) => s + w.attendance_rate, 0) / measured.length).toFixed(1)
       : "—",
-    registrants: webinars.reduce((s, w) => s + w.registrant_count, 0)
+    registrants: webinars.reduce((s, w) => s + (w.registrant_count || 0), 0)
   };
+  const attState = r => r.attendance_status === "attended" || r.attended ? "attended"
+    : r.attendance_status === "no_show" ? "no_show" : "unknown";
+  const ATT = { attended: ["Attended", "bg-emerald-500/15 text-emerald-500"], no_show: ["No-show", "bg-red-500/10 text-red-400"],
+    unknown: ["Unknown", "bg-gray-500/10 text-gray-400"] };
 
   return (
     <div className="min-h-screen relative p-4 sm:p-8" style={{ background: "var(--bg-base)" }}>
@@ -84,13 +93,13 @@ export default function Dashboard() {
         >
           <div>
             <div className="flex items-center gap-2 mb-2">
-              <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
-              <span className="text-[10px] font-bold uppercase tracking-[0.25em] text-white">Control Room</span>
+              <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: "var(--text-primary)" }} />
+              <span className="text-[10px] font-bold uppercase tracking-[0.25em]" style={{ color: "var(--text-muted)" }}>Control Room</span>
             </div>
             <h1 className="text-4xl sm:text-5xl font-bold tracking-tight" style={{ fontFamily: "Outfit", color: "var(--text-primary)" }}>
               Webinars
             </h1>
-            <p className="mt-1 text-sm" style={{ color: "var(--text-muted)" }}>Orchestrate touches. Convert registrants. Ship more show-ups.</p>
+            <p className="mt-1 text-sm" style={{ color: "var(--text-muted)" }}>Every webinar, its sign-ups and who actually showed up.</p>
           </div>
           <div className="flex items-center gap-2 self-start sm:self-auto">
             <motion.button
@@ -125,7 +134,7 @@ export default function Dashboard() {
                 boxShadow: dashTab === k ? "var(--shadow-sm)" : "none",
               }}>
               {l} {k === "registrants" && registrants.length > 0 && (
-                <span className="ml-1 text-[10px] bg-white/15 text-white px-1.5 py-0.5 rounded-full font-bold">
+                <span className="ml-1 text-[10px] px-1.5 py-0.5 rounded-full font-bold" style={{ background: "var(--bg-sunken)", color: "var(--text-secondary)" }}>
                   {registrants.length}
                 </span>
               )}
@@ -145,7 +154,7 @@ export default function Dashboard() {
           <KPI label="Total Webinars" value={stats.total} icon={CalendarDays} isDark={isDark} />
           <KPI label="Upcoming" value={stats.upcoming} icon={Activity} isDark={isDark} />
           <KPI label="Total Registrants" value={stats.registrants} icon={Users} isDark={isDark} />
-          <KPI label="Avg Attendance" value={stats.avgRate === "—" ? "—" : `${stats.avgRate}%`} icon={TrendingUp} highlight isDark={isDark} />
+          <KPI label="Avg Attendance (recorded)" value={stats.avgRate === "—" ? "—" : `${stats.avgRate}%`} icon={TrendingUp} highlight isDark={isDark} />
         </motion.div>
 
         {/* Webinars Table */}
@@ -157,13 +166,13 @@ export default function Dashboard() {
           data-testid="webinars-table"
         >
           {/* Table Header */}
-          <div className="hidden md:grid grid-cols-12 gap-2 px-6 py-3.5 border-b" style={{ borderColor: "var(--border)" }}>
-            <div className="col-span-5 text-[10px] font-bold uppercase tracking-[0.18em]" style={{ color: "var(--text-muted)" }}>Title</div>
-            <div className="col-span-2 text-[10px] font-bold uppercase tracking-[0.18em]" style={{ color: "var(--text-muted)" }}>Starts</div>
+          <div className="hidden md:grid grid-cols-12 gap-2 px-6 py-3 border-b" style={{ borderColor: "var(--border)" }}>
+            <div className="col-span-5 lg:col-span-4 text-[10px] font-bold uppercase tracking-[0.18em]" style={{ color: "var(--text-muted)" }}>Title</div>
+            <div className="hidden lg:block col-span-2 text-[10px] font-bold uppercase tracking-[0.18em]" style={{ color: "var(--text-muted)" }}>Starts</div>
             <div className="col-span-1 text-right text-[10px] font-bold uppercase tracking-[0.18em]" style={{ color: "var(--text-muted)" }}>Days</div>
             <div className="col-span-1 text-right text-[10px] font-bold uppercase tracking-[0.18em]" style={{ color: "var(--text-muted)" }}>Reg.</div>
             <div className="col-span-2 text-right text-[10px] font-bold uppercase tracking-[0.18em]" style={{ color: "var(--text-muted)" }}>Attendance</div>
-            <div className="col-span-1 text-right text-[10px] font-bold uppercase tracking-[0.18em]" style={{ color: "var(--text-muted)" }}>Status</div>
+            <div className="col-span-2 lg:col-span-1 text-right text-[10px] font-bold uppercase tracking-[0.18em]" style={{ color: "var(--text-muted)" }}>Status</div>
           </div>
 
           {loading && (
@@ -199,38 +208,41 @@ export default function Dashboard() {
                   initial={{ opacity: 0, y: 6 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, x: -20 }}
-                  transition={{ delay: 0.04 * i, duration: 0.3 }}
+                  transition={{ delay: Math.min(i, 8) * 0.03, duration: 0.25 }}
                 >
                   <Link
                     to={`/app/webinars/${w.id}`}
                     data-testid={`webinar-row-${w.id}`}
-                    className="group block md:grid md:grid-cols-12 gap-2 px-4 sm:px-6 py-4 border-b transition-all items-center hover:bg-white/[0.02]" style={{ borderColor: "var(--border)" }}
+                    className="group block md:grid md:grid-cols-12 gap-2 px-4 sm:px-6 py-3.5 border-b transition-colors items-center hover:bg-black/[0.03] dark:hover:bg-white/[0.03]" style={{ borderColor: "var(--border)" }}
                   >
-                    <div className="md:col-span-4 flex items-center gap-3">
-                      <div className="w-2 h-2 rounded-full shrink-0 mt-0.5" style={{ background: w.status === "completed" ? "#4B5563" : "#FFFFFF" }} />
-                      <div>
-                        <div className="font-semibold group-hover:text-white transition-colors text-sm" style={{ color: "var(--text-primary)" }}>{w.title}</div>
+                    <div className="md:col-span-5 lg:col-span-4 flex items-center gap-3 min-w-0">
+                      <div className="w-2 h-2 rounded-full shrink-0 mt-0.5" style={{ background: d !== null && d >= 0 ? "#10B981" : "var(--text-muted)" }} />
+                      <div className="min-w-0">
+                        <div className="font-semibold text-sm truncate" style={{ color: "var(--text-primary)" }}>{w.title}</div>
                         <div className="text-xs truncate max-w-xs mt-0.5" style={{ color: "var(--text-muted)" }}>{w.description}</div>
                       </div>
                     </div>
-                    <div className="md:col-span-2 text-xs font-mono mt-1 md:mt-0 hidden lg:block" style={{ color: "var(--text-muted)" }}>{fmtDate(w.starts_at)}</div>
+                    <div className="lg:col-span-2 text-xs font-mono mt-1 md:mt-0 hidden lg:block" style={{ color: "var(--text-muted)" }}>{fmtDate(w.starts_at)}</div>
                     <div className={`md:col-span-1 md:text-right text-sm font-mono font-bold mt-1 md:mt-0 ${daysColor}`}>
-                      {d === null ? "—" : `${d}d`}
+                      {d === null ? "—" : d < 0 ? "Done" : d === 0 ? "Today" : `${d}d`}
                     </div>
-                    <div className="md:col-span-1 md:text-right text-sm font-mono" style={{ color: "var(--text-secondary)" }}>{w.registrant_count}</div>
+                    <div className="md:col-span-1 md:text-right text-sm font-mono" style={{ color: "var(--text-secondary)" }}>{w.registrant_count || 0}</div>
                     <div className="md:col-span-2 md:text-right">
-                      <span className={`font-mono text-sm font-bold ${w.attendance_rate >= 60 ? "text-emerald-400" : w.attendance_rate >= 30 ? "text-amber-400" : "text-gray-600"}`}>
-                        {w.attendee_count}/{w.registrant_count} · {w.attendance_rate}%
-                      </span>
+                      {w.attendee_count > 0
+                        ? <span className={`font-mono text-sm font-bold ${w.attendance_rate >= 60 ? "text-emerald-500" : w.attendance_rate >= 30 ? "text-amber-500" : "text-red-400"}`}>
+                            {w.attendee_count}/{w.registrant_count} · {w.attendance_rate}%
+                          </span>
+                        : <span className="text-xs" style={{ color: "var(--text-muted)" }} title="Import attendance on the webinar's Status tab">Not recorded</span>}
                     </div>
-                    <div className="md:col-span-1 md:text-right mt-1 md:mt-0 flex items-center justify-end gap-2">
-                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide ${w.status === "completed" ? "bg-gray-200 text-gray-500" : "bg-white/15 text-white"}`}>
+                    <div className="md:col-span-2 lg:col-span-1 md:text-right mt-1 md:mt-0 flex items-center justify-end gap-2">
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide" style={{ background: "var(--bg-sunken)", color: "var(--text-secondary)" }}>
                         {w.status}
                       </span>
                       <button
                         onClick={e => { e.preventDefault(); e.stopPropagation(); setDeleteTarget({ id: w.id, title: w.title }); }}
                         data-testid={`delete-${w.id}`}
-                        className="w-6 h-6 rounded-lg flex items-center justify-center text-gray-700 hover:text-red-400 hover:bg-red-500/15 transition-all opacity-0 group-hover:opacity-100"
+                        aria-label="Delete webinar"
+                        className="w-6 h-6 rounded-lg flex items-center justify-center text-gray-400 hover:text-red-400 hover:bg-red-500/15 transition-all opacity-60 md:opacity-0 group-hover:opacity-100 focus:opacity-100"
                       >
                         <Trash2 size={12} />
                       </button>
@@ -251,8 +263,9 @@ export default function Dashboard() {
             <div className="grid grid-cols-3 gap-px" style={{ background: "var(--border)" }}>
               {[
                 ["Total Registered", registrants.length],
-                ["Attended", registrants.filter(r => r.attended).length],
-                ["Attendance Rate", registrants.length ? Math.round(registrants.filter(r=>r.attended).length/registrants.length*100)+"%" : "—"]
+                ["Attended", registrants.filter(r => attState(r) === "attended").length],
+                ["Attendance Rate", registrants.some(r => attState(r) !== "unknown")
+                  ? Math.round(registrants.filter(r => attState(r) === "attended").length / registrants.length * 100) + "%" : "Not recorded"]
               ].map(([label, val]) => (
                 <div key={label} className="px-5 py-4" style={{ background: "var(--bg-surface)" }}>
                   <div className="text-[10px] font-bold uppercase tracking-wider mb-1" style={{ color: "var(--text-muted)" }}>{label}</div>
@@ -275,8 +288,8 @@ export default function Dashboard() {
                 <div className="col-span-3 font-mono text-xs truncate" style={{ color: "var(--text-muted)" }}>{r.email}</div>
                 <div className="col-span-3 text-xs truncate" style={{ color: "var(--text-secondary)" }}>{r.webinar_title}</div>
                 <div className="col-span-1 text-right"><span className="text-[10px] px-2 py-0.5 rounded-full" style={{ background: "var(--bg-sunken)", color: "var(--text-muted)" }}>{r.source}</span></div>
-                <div className="col-span-1 text-right"><span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${r.attended ? "bg-emerald-500/15 text-emerald-500" : "bg-gray-500/10 text-gray-400"}`}>{r.attended ? "✓" : "—"}</span></div>
-                <div className="col-span-1 text-right"><span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${r.community_joined ? "bg-white/15 text-white" : "bg-gray-500/10 text-gray-400"}`}>{r.community_joined ? "✓" : "—"}</span></div>
+                <div className="col-span-1 text-right"><span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${ATT[attState(r)][1]}`}>{ATT[attState(r)][0]}</span></div>
+                <div className="col-span-1 text-right"><span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${r.community_joined ? "bg-emerald-500/15 text-emerald-500" : "bg-gray-500/10 text-gray-400"}`}>{r.community_joined ? "✓" : "—"}</span></div>
               </div>
             ))}
             {/* Mobile registrant cards */}
@@ -287,8 +300,8 @@ export default function Dashboard() {
                   <div className="text-xs mt-0.5" style={{ color: "var(--text-muted)" }}>{r.email}</div>
                   <div className="text-xs mt-1" style={{ color: "var(--text-secondary)" }}>{r.webinar_title}</div>
                   <div className="flex gap-2 mt-2">
-                    <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${r.attended ? "bg-emerald-500/15 text-emerald-500" : "bg-gray-500/10 text-gray-400"}`}>{r.attended ? "Attended" : "No show"}</span>
-                    {r.community_joined && <span className="text-[10px] px-2 py-0.5 rounded-full font-bold bg-white/15 text-white">Community ✓</span>}
+                    <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${ATT[attState(r)][1]}`}>{ATT[attState(r)][0]}</span>
+                    {r.community_joined && <span className="text-[10px] px-2 py-0.5 rounded-full font-bold bg-emerald-500/15 text-emerald-500">Community ✓</span>}
                   </div>
                 </div>
               ))}
@@ -354,7 +367,7 @@ function KPI({ label, value, icon: Icon, highlight, isDark }) {
   return (
     <motion.div
       variants={fadeUp}
-      whileHover={{ y: -3, transition: { duration: 0.2 } }}
+      whileHover={{ y: -2, transition: { duration: 0.15 } }}
       className="relative rounded-2xl p-5 overflow-hidden"
       style={{
         background: highlight ? "rgba(234,88,12,0.08)" : "var(--bg-surface)",
@@ -369,10 +382,10 @@ function KPI({ label, value, icon: Icon, highlight, isDark }) {
         <div className="text-[10px] font-bold uppercase tracking-[0.18em]" style={{ color: "var(--text-muted)" }}>{label}</div>
         <div className="w-8 h-8 rounded-lg flex items-center justify-center"
           style={{ background: highlight ? "rgba(234,88,12,0.15)" : "var(--bg-sunken)" }}>
-          <Icon size={14} style={{ color: highlight ? "#FFFFFF" : "var(--text-muted)" }} />
+          <Icon size={14} style={{ color: highlight ? "#EA580C" : "var(--text-muted)" }} />
         </div>
       </div>
-      <div className="text-3xl font-bold tracking-tight" style={{ fontFamily: "Outfit", color: highlight ? "#FFFFFF" : "var(--text-primary)" }}>
+      <div className="text-3xl font-bold tracking-tight" style={{ fontFamily: "Outfit", color: "var(--text-primary)" }}>
         {value}
       </div>
     </motion.div>
