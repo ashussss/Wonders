@@ -16,6 +16,7 @@ changes what gets sent or to whom.
 import hashlib
 import hmac
 import os
+import re
 import uuid
 from datetime import datetime, timezone
 from typing import Any, Dict, Iterable, List, Optional
@@ -238,7 +239,15 @@ def _rate(n: Optional[int], d: Optional[int]) -> Optional[float]:
     return round(n / d * 100, 1) if n is not None and d else None
 
 
+async def _people(db, match: Dict[str, Any]) -> int:
+    """Distinct recipients matching a filter, counted in MongoDB (nothing is loaded into memory)."""
+    out = await db.message_events.aggregate([{"$match": match}, {"$group": {"_id": "$recipient"}},
+                                             {"$count": "n"}]).to_list(1)
+    return out[0]["n"] if out else 0
+
+
 async def funnel(db, w: Dict[str, Any]) -> Dict[str, Any]:
+    """All counts are done by MongoDB (count / group), so a big list can't use much memory here."""
     wid, owner = w["id"], w["owner_id"]
     join = (w.get("join_link") or "").strip()
     reg_link = (w.get("registration_link") or "").strip()
@@ -247,38 +256,34 @@ async def funnel(db, w: Dict[str, Any]) -> Dict[str, Any]:
     inv_emailed_old = await db.invitees.count_documents(
         {"webinar_id": wid, "owner_id": owner, "sent_touches.0": {"$exists": True}})
 
-    ev = await db.message_events.find({"webinar_id": wid, "owner_id": owner},
-                                      {"_id": 0, "audience": 1, "recipient": 1, "status": 1, "channel": 1,
-                                       "delivered_at": 1, "clicked_at": 1, "clicked_links": 1,
-                                       "events": 1}).to_list(50000)
-    tracked = any(e.get("events") for e in ev)       # any provider webhook event arrived
+    base = {"webinar_id": wid, "owner_id": owner}
+    n_logged = await db.message_events.count_documents(base)
+    tracked = bool(await db.message_events.find_one({**base, "events.0": {"$exists": True}}, {"_id": 1}))
+    has = {"$exists": True, "$ne": None}
+    delivered = {"$or": [{"delivered_at": has}, {"status": {"$in": ["delivered", "clicked"]}}]}
 
-    def people(aud, pred):
-        return len({e["recipient"] for e in ev if e.get("audience") in aud and e.get("channel") == "email"
-                    and pred(e)})
+    async def people(aud, extra=None):
+        return await _people(db, {**base, "channel": "email", "audience": {"$in": list(aud)}, **(extra or {})})
 
-    inv = ("invitee",)
-    regaud = ("registrant", "confirmation")
-    inv_sent = people(inv, lambda e: e["status"] != "failed")
-    inv_failed = people(inv, lambda e: e["status"] in ("failed", "bounced"))
-    inv_delivered = people(inv, lambda e: e.get("delivered_at") or e["status"] in ("delivered", "clicked"))
-    inv_clicked = people(inv, lambda e: e.get("clicked_at"))
-    inv_clicked_reg = people(inv, lambda e: any(reg_link and l.startswith(reg_link[:60])
-                                                 for l in e.get("clicked_links") or []))
+    inv, regaud = ("invitee",), ("registrant", "confirmation")
+    inv_sent = await people(inv, {"status": {"$ne": "failed"}})
+    inv_failed = await people(inv, {"status": {"$in": ["failed", "bounced"]}})
+    inv_delivered = await people(inv, delivered)
+    inv_clicked = await people(inv, {"clicked_at": has})
+    inv_clicked_reg = await people(inv, {"clicked_links": {"$regex": "^" + re.escape(reg_link[:60])}}) if reg_link else 0
+    reg_reached = await people(regaud, delivered)
+    join_clicked = await people(regaud, {"clicked_links": {"$regex": "^" + re.escape(join[:60])}}) if join else 0
 
-    regs = await db.registrants.find({"webinar_id": wid, "owner_id": owner},
-                                     {"_id": 0, "email": 1, "source": 1, "attended": 1,
-                                      "attendance_status": 1, "registered_at": 1}).to_list(20000)
-    by_source: Dict[str, int] = {}
-    states = {ATTENDED: 0, NO_SHOW: 0, UNKNOWN: 0}
-    for r in regs:
-        by_source[r.get("source") or "form"] = by_source.get(r.get("source") or "form", 0) + 1
-        states[attendance_state(r)] += 1
-    n_reg = len(regs)
-    reg_reached = people(regaud, lambda e: e.get("delivered_at") or e["status"] in ("delivered", "clicked"))
-    join_clicked = people(regaud, lambda e: any(join and l.startswith(join[:60])
-                                                for l in e.get("clicked_links") or []))
-    known = states[ATTENDED] + states[NO_SHOW]
+    rb = {"webinar_id": wid, "owner_id": owner}
+    n_reg = await db.registrants.count_documents(rb)
+    by_source = {d["_id"] or "form": d["n"] for d in await db.registrants.aggregate(
+        [{"$match": rb}, {"$group": {"_id": "$source", "n": {"$sum": 1}}}]).to_list(50)}
+    no_show = await db.registrants.count_documents({**rb, "attendance_status": NO_SHOW})
+    attended = await db.registrants.count_documents({**rb, "$or": [
+        {"attendance_status": ATTENDED},
+        {"attendance_status": {"$nin": [ATTENDED, NO_SHOW]}, "attended": True}]})
+    states = {ATTENDED: attended, NO_SHOW: no_show, UNKNOWN: max(n_reg - attended - no_show, 0)}
+    known = attended + no_show
 
     stages = [
         {"key": "invited", "label": "On invite list", "count": inv_total,
@@ -315,5 +320,5 @@ async def funnel(db, w: Dict[str, Any]) -> Dict[str, Any]:
                                              "rate_of_known": _rate(states[ATTENDED], known),
                                              "source": w.get("attendance_source") or "",
                                              "synced_at": w.get("attendance_synced_at") or ""},
-            "tracking": {"provider_events": tracked, "messages_logged": len(ev)},
+            "tracking": {"provider_events": tracked, "messages_logged": n_logged},
             "warnings": warnings}
