@@ -11,6 +11,7 @@ import ClientSwitcher from "@/components/ClientSwitcher";
 const NAV = [
   { to: "/app",            label: "Dashboard",     icon: LayoutDashboard, testId: "nav-dashboard" },
   { to: "/app/contacts",   label: "Contacts",      icon: Users,           testId: "nav-contacts" },
+  { to: "/app/inbox",      label: "Inbox",         icon: Mail,            testId: "nav-inbox" },
   { to: "/app/approvals",  label: "Approvals",     icon: Inbox,           testId: "nav-approvals" },
   { to: "/app/library",    label: "Content",       icon: BookOpen,        testId: "nav-library" },
   { to: "/app/schedule",   label: "Schedule",      icon: CalendarDays,    testId: "nav-schedule" },
