@@ -12,7 +12,7 @@ SECRET_FIELDS = (
     "brevo_api_key", "mailchimp_api_key", "sendgrid_api_key",
     "linkedin_marketing_token", "linkedin_events_token",
     "meta_graph_token", "twilio_sid", "twilio_token", "circle_api_key",
-    "buzzai_api_key",
+    "buzzai_api_key", "wa_token", "wa_app_secret",
 )
 
 _FERNET_KEY = os.environ.get("FERNET_KEY") or ""
