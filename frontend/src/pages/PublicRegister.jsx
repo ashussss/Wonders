@@ -133,9 +133,12 @@ export default function PublicRegister() {
               </p>
             </form>
           )}
-          <div className="text-[11px] mt-6 text-center" style={{ color: C.muted }} data-testid="pr-powered">
-            Powered by <a href="https://showupai.live" target="_blank" rel="noopener noreferrer" className="underline font-semibold">showupai.live</a>
-          </div>
+          <a href="https://showupai.live" target="_blank" rel="noopener noreferrer" data-testid="pr-powered"
+            className="mt-6 flex items-center justify-center gap-1.5 text-[11px] no-underline" style={{ color: C.muted }}>
+            <span>Powered by</span>
+            <img src="/logo.png" alt="ShowUp AI" className="h-4 w-4 rounded" data-testid="pr-powered-logo" />
+            <span className="underline font-semibold">showupai.live</span>
+          </a>
         </div>
       </div>
     </div>
