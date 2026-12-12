@@ -27,10 +27,10 @@ def _emails(payload: Dict[str, Any]) -> List[str]:
 
 
 @router.get("/contacts")
-async def list_contacts(q: str = "", tag: str = "", band: str = "", status: str = "", source: str = "",
+async def list_contacts(q: str = "", tag: str = "", band: str = "", status: str = "", source: str = "", segment: str = "",
                         webinar_id: str = "", sort: str = "added", page: int = 1, limit: int = 50,
                         user=Depends(get_user)):
-    return await contacts.list_contacts(db, user["id"], q=q, tag=tag, band=band, status=status, source=source,
+    return await contacts.list_contacts(db, user["id"], q=q, tag=tag, band=band, status=status, source=source, segment=segment,
                                         webinar_id=webinar_id, sort=sort, page=page, limit=limit)
 
 

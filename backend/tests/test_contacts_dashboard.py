@@ -71,6 +71,12 @@ def test_list_merges_scores_and_scopes():
         assert [r["email"] for r in f["contacts"]] == ["hot@x.com", "ns@x.com"]
         f = await contacts.list_contacts(db, "u1", source="Circle")
         assert f["total"] == 1
+        seg = {x["key"]: x["count"] for x in f["segments"]}
+        assert seg["past_attendees"] == 1 and seg["noshow_retarget"] == 1 and seg["invited_silent"] == 0
+        f = await contacts.list_contacts(db, "u1", segment="past_attendees")
+        assert [r["email"] for r in f["contacts"]] == ["hot@x.com"]
+        f = await contacts.list_contacts(db, "u1", source="Circle")
+        assert f["total"] == 1
     run(go())
 
 

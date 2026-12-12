@@ -18,6 +18,13 @@ const DOT = { clicked: "#10B981", opened: "#10B981", delivered: "#34D399", sent:
 const STATUS_LABEL = { clicked: "Clicked", opened: "Opened", delivered: "Delivered", sent: "Sent", failed: "Failed",
   bounced: "Bounced", unsubscribed: "Unsubscribed", not_contacted: "Not contacted" };
 const STATUS_FILTERS = ["not_contacted", "sent", "delivered", "opened", "clicked", "failed", "bounced", "unsubscribed"];
+const TEMPLATES = {
+  clicked_not_registered: ["Still want a seat?", "Hi {{first_name}},\n\nYou looked at the invite, so I saved you a seat. It takes 20 seconds to register and you get the recording even if you can't make it live.\n\nWant me to hold your spot?"],
+  invited_silent: ["A quick question before the webinar", "Hi {{first_name}},\n\nI'll keep this short. We're running a live session soon and I think it fits what you're working on. What's the one thing you'd want answered in it? Reply and I'll make sure we cover it."],
+  registered_quiet: ["You're in. Here's how to join", "Hi {{first_name}},\n\nYou're registered, great. Add it to your calendar now so it doesn't slip. What's the one question you want answered live? Reply and we'll cover it."],
+  noshow_retarget: ["Sorry we missed you. Here's the replay", "Hi {{first_name}},\n\nWe missed you live. The replay is ready, and the next session is coming up. Want a seat?"],
+  past_attendees: ["You're invited to the next one", "Hi {{first_name}},\n\nYou joined us last time, thank you. The next session is open for registration and I'd love to see you there. Want a seat?"],
+};
 const errText = (e, d = "Something went wrong") => {
   const x = e?.response?.data?.detail;
   return typeof x === "string" ? x : d;
@@ -165,9 +172,9 @@ function Detail({ email, onClose, onChanged }) {
   );
 }
 
-function QuickSend({ emails, onClose, onDone }) {
-  const [subject, setSubject] = useState("");
-  const [body, setBody] = useState("Hi {{first_name}},\n\n");
+function QuickSend({ emails, onClose, onDone, preset }) {
+  const [subject, setSubject] = useState(preset?.[0] || "");
+  const [body, setBody] = useState(preset?.[1] || "Hi {{first_name}},\n\n");
   const [busy, setBusy] = useState(false);
   const go = async () => {
     setBusy(true);
@@ -234,25 +241,39 @@ export default function Contacts() {
   const [loading, setLoading] = useState(true);
   const [q, setQ] = useState(""); const [qInput, setQInput] = useState("");
   const [tag, setTag] = useState(""); const [band, setBand] = useState(""); const [status, setStatus] = useState("");
-  const [source, setSource] = useState(""); const [sort, setSort] = useState("added"); const [page, setPage] = useState(1);
+  const [source, setSource] = useState(""); const [segment, setSegment] = useState(""); const [segEmails, setSegEmails] = useState(null); const [sort, setSort] = useState("added"); const [page, setPage] = useState(1);
   const [sel, setSel] = useState(new Set());
   const [modal, setModal] = useState(null);
   const [open, setOpen] = useState(null);
 
   const load = useCallback(() => {
     setLoading(true);
-    api.get("/contacts", { params: { q, tag, band, status, source, sort, page, limit: 50 } })
+    api.get("/contacts", { params: { q, tag, band, status, source, segment, sort, page, limit: 50 } })
       .then(r => setData(r.data)).catch(e => toast.error(errText(e, "Couldn't load contacts"))).finally(() => setLoading(false));
-  }, [q, tag, band, status, source, sort, page]);
+  }, [q, tag, band, status, source, segment, sort, page]);
   useEffect(() => { load(); }, [load]);
-  useEffect(() => { setPage(1); setSel(new Set()); }, [q, tag, band, status, source, sort]);
+  useEffect(() => { setPage(1); setSel(new Set()); }, [q, tag, band, status, source, segment, sort]);
 
   const rows = data?.contacts || [];
   const pickedAll = rows.length > 0 && rows.every(r => sel.has(r.email));
   const emails = useMemo(() => [...sel], [sel]);
   const toggle = (e) => setSel(s => { const n = new Set(s); n.has(e) ? n.delete(e) : n.add(e); return n; });
-  const clear = () => { setQ(""); setQInput(""); setTag(""); setBand(""); setStatus(""); setSource(""); };
-  const filtered = q || tag || band || status || source;
+  const clear = () => { setQ(""); setQInput(""); setTag(""); setBand(""); setStatus(""); setSource(""); setSegment(""); };
+  const filtered = q || tag || band || status || source || segment;
+  const exportCsv = () => {
+    const esc = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const head = ["Name", "Email", "Phone", "Tags", "Score", "Source", "Added", "Message status"];
+    const lines = [head.join(",")].concat(rows.map(r => [r.name, r.email, r.phone, [...r.tags, ...r.auto_tags].join("; "), r.score, r.source.join("; "), r.added_at, STATUS_LABEL[r.msg_status]].map(esc).join(",")));
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([lines.join("\n")], { type: "text/csv" }));
+    a.download = "contacts.csv"; a.click();
+  };
+  const messageSegment = async () => {
+    try {
+      const r = await api.get("/contacts", { params: { segment, limit: 200 } });
+      setSegEmails(r.data.contacts.map(c => c.email)); setModal("seg");
+    } catch (e) { toast.error(errText(e)); }
+  };
   const afterBulk = () => { setModal(null); setSel(new Set()); load(); };
 
   const bulk = async (body, okMsg) => {
@@ -284,6 +305,31 @@ export default function Contacts() {
               <div className="text-2xl font-semibold" style={{ color: "var(--text-primary)" }}>{n}</div>
               <div className="text-xs" style={{ color: "var(--text-muted)" }}>{l}</div>
             </div>))}
+        </div>) : null}
+
+      {data?.segments?.some(g => g.count) ? (
+        <div data-testid="grow-segments">
+          <div className="text-sm font-semibold mb-2" style={{ color: "var(--text-primary)" }}>Grow your webinar: who to message next</div>
+          <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-3">
+            {data.segments.map(g => (
+              <button key={g.key} onClick={() => setSegment(segment === g.key ? "" : g.key)} data-testid={`segment-${g.key}`}
+                className="text-left rounded-xl p-3 transition-colors"
+                style={{ ...card, outline: segment === g.key ? "2px solid #ea580c" : "none", opacity: g.count ? 1 : .55 }}>
+                <div className="text-[10px] uppercase tracking-wide font-semibold" style={{ color: g.goal === "attendance" ? "#0369A1" : "#c2410c" }}>
+                  {g.goal === "attendance" ? "Raise attendance" : "Raise registrations"}
+                </div>
+                <div className="text-xl font-semibold" style={{ color: "var(--text-primary)" }}>{g.count}</div>
+                <div className="text-sm font-medium" style={{ color: "var(--text-primary)" }}>{g.label}</div>
+                <div className="text-xs mt-1" style={{ color: "var(--text-muted)" }}>{g.hint}</div>
+              </button>))}
+          </div>
+          {segment ? (
+            <div className="mt-2 flex items-center gap-2 text-sm">
+              <button className={btn} style={{ background: "#ea580c", color: "#fff" }} onClick={messageSegment} data-testid="message-segment">
+                <Mail size={13} className="inline mr-1" />Message this list ({data.segments.find(g => g.key === segment)?.count})
+              </button>
+              <span style={{ color: "var(--text-muted)" }}>Opens a ready-made email you can edit before sending.</span>
+            </div>) : null}
         </div>) : null}
 
       <div className="rounded-2xl p-4 space-y-3" style={card}>
@@ -333,6 +379,7 @@ export default function Contacts() {
           <button className={btn} style={{ background: "#1d4ed8", color: "#fff" }} disabled={!sel.size} onClick={() => setModal("send")} data-testid="bulk-send">
             <Mail size={13} className="inline mr-1" />Quick send
           </button>
+          <button className={btn} style={{ background: "var(--bg-elevated)" }} onClick={exportCsv} data-testid="export-csv">Export CSV</button>
           <button className={btn} style={{ background: "var(--bg-elevated)" }} disabled={!sel.size} onClick={() => setModal("webinar")} data-testid="bulk-webinar">Add to webinar</button>
         </div>
         <div className="overflow-x-auto">
@@ -395,6 +442,7 @@ export default function Contacts() {
 
       {open ? <Detail email={open} onClose={() => setOpen(null)} onChanged={load} /> : null}
       {modal === "send" ? <QuickSend emails={emails} onClose={() => setModal(null)} onDone={afterBulk} /> : null}
+      {modal === "seg" && segEmails ? <QuickSend emails={segEmails} preset={TEMPLATES[segment]} onClose={() => setModal(null)} onDone={afterBulk} /> : null}
       {modal === "webinar" ? <AddToWebinar emails={emails} onClose={() => setModal(null)} onDone={afterBulk} /> : null}
     </div>
   );

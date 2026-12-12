@@ -209,18 +209,20 @@ def to_row(c: Dict[str, Any]) -> Dict[str, Any]:
     m = c["messages"]
     evs = c["events"]
     last = max((e.get("at") or "" for e in evs), default="")
-    return {
+    row = {
         "email": c["email"], "name": c["name"] or c["email"].split("@")[0], "phone": c["phone"],
         "tags": c["tags"], "auto_tags": auto_tags(c), "score": score, "band": score_band(score),
         "source": sorted(c["sources"]), "added_at": c["added_at"], "webinars": len(c["webinars"]),
         "registered": c["registered"], "attended": c["attended"],
-        "unsubscribed": c["unsubscribed"], "bounced": c["bounced"],
+        "unsubscribed": c["unsubscribed"], "bounced": c["bounced"], "no_show": c["no_show"],
         "messages": m, "open_rate": round(m["opened"] / m["sent"] * 100) if m["sent"] else None,
         "dots": [{"status": e["status"], "channel": e["channel"], "at": e.get("at"),
                   "touch_num": e.get("touch_num")} for e in evs[-MAX_DOTS:]],
         "last_activity": max(last, c["added_at"] or ""),
         "msg_status": _overall(c),
     }
+    row["segments"] = segment_of(row)
+    return row
 
 
 def _overall(c: Dict[str, Any]) -> str:
@@ -243,7 +245,41 @@ def _overall(c: Dict[str, Any]) -> str:
     return "failed"
 
 
-def _match(row: Dict[str, Any], q: str, tag: str, band: str, status: str, source: str) -> bool:
+# Ready-made lists aimed at two goals: more registrations and a higher attendance rate.
+SEGMENTS = {
+    "clicked_not_registered": ("Clicked, not registered", "registrations",
+                               "They opened your invite and clicked but never signed up. Send the register link again."),
+    "invited_silent": ("Invited, no response", "registrations",
+                       "Invited 2+ times with no click. Try a different angle or channel."),
+    "registered_quiet": ("Registered, not engaged", "attendance",
+                         "Signed up but never clicked anything. Most likely to forget: remind them first."),
+    "noshow_retarget": ("No-shows to re-invite", "attendance",
+                        "Registered and missed it. Send the replay and invite them to the next one."),
+    "past_attendees": ("Past attendees", "registrations",
+                       "Already showed up once. Your warmest audience for the next webinar."),
+}
+
+
+def segment_of(row: Dict[str, Any]) -> List[str]:
+    if row["unsubscribed"] or row["bounced"]:
+        return []
+    m, out = row["messages"], []
+    if not row["registered"] and m["clicked"]:
+        out.append("clicked_not_registered")
+    if not row["registered"] and m["sent"] >= 2 and not m["clicked"]:
+        out.append("invited_silent")
+    if row["registered"] and not row["attended"] and not row["no_show"] and not m["clicked"]:
+        out.append("registered_quiet")
+    if row["no_show"] and not row["attended"]:
+        out.append("noshow_retarget")
+    if row["attended"]:
+        out.append("past_attendees")
+    return out
+
+
+def _match(row: Dict[str, Any], q: str, tag: str, band: str, status: str, source: str, segment: str = "") -> bool:
+    if segment and segment not in row["segments"]:
+        return False
     if q and q not in f"{row['name']} {row['email']} {row['phone']}".lower():
         return False
     if tag and tag not in row["tags"] and tag not in row["auto_tags"]:
@@ -262,7 +298,7 @@ SORTS = {"added": lambda r: r["added_at"] or "", "score": lambda r: r["score"],
 
 
 async def list_contacts(db, owner: str, *, q: str = "", tag: str = "", band: str = "", status: str = "",
-                        source: str = "", webinar_id: str = "", sort: str = "added", page: int = 1,
+                        source: str = "", segment: str = "", webinar_id: str = "", sort: str = "added", page: int = 1,
                         limit: int = 50) -> Dict[str, Any]:
     emails = None
     if webinar_id:
@@ -280,7 +316,7 @@ async def list_contacts(db, owner: str, *, q: str = "", tag: str = "", band: str
             sources[s] = sources.get(s, 0) + 1
         bands[r["band"]] += 1
     auto_counts = {t: sum(1 for r in rows if t in r["auto_tags"]) for t in AUTO_TAGS}
-    hit = [r for r in rows if _match(r, (q or "").strip().lower(), tag, band, status, source)]
+    hit = [r for r in rows if _match(r, (q or "").strip().lower(), tag, band, status, source, segment)]
     hit.sort(key=SORTS.get(sort, SORTS["added"]), reverse=sort != "name")
     limit = max(1, min(int(limit or 50), 200))
     page = max(1, int(page or 1))
@@ -291,6 +327,8 @@ async def list_contacts(db, owner: str, *, q: str = "", tag: str = "", band: str
         "auto_tags": [{"tag": t, "count": n} for t, n in auto_counts.items() if n],
         "sources": [{"source": s, "count": n} for s, n in sorted(sources.items())],
         "bands": bands,
+        "segments": [{"key": k, "label": v[0], "goal": v[1], "hint": v[2],
+                      "count": sum(1 for r in rows if k in r["segments"])} for k, v in SEGMENTS.items()],
         "summary": {
             "contacts": len(rows), "registered": sum(1 for r in rows if r["registered"]),
             "attended": sum(1 for r in rows if r["attended"]),
