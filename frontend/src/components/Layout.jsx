@@ -1,5 +1,5 @@
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { BarChart3, BookOpen, CalendarDays, CreditCard, Inbox, LayoutDashboard, Link2, LogOut, Mail, Menu, Moon, Plug, Send, Settings, Sparkles, Star, Sun, X, Zap } from "@/components/Icons";
+import { BarChart3, BookOpen, CalendarDays, CreditCard, Inbox, LayoutDashboard, Link2, LogOut, Mail, Menu, Moon, Plug, Send, Settings, Sparkles, Star, Sun, Users, X, Zap } from "@/components/Icons";
 import { motion, AnimatePresence } from "framer-motion";
 import { useState } from "react";
 import { useAuth } from "@/lib/auth";
@@ -10,6 +10,7 @@ import ClientSwitcher from "@/components/ClientSwitcher";
 
 const NAV = [
   { to: "/app",            label: "Dashboard",     icon: LayoutDashboard, testId: "nav-dashboard" },
+  { to: "/app/contacts",   label: "Contacts",      icon: Users,           testId: "nav-contacts" },
   { to: "/app/approvals",  label: "Approvals",     icon: Inbox,           testId: "nav-approvals" },
   { to: "/app/library",    label: "Content",       icon: BookOpen,        testId: "nav-library" },
   { to: "/app/schedule",   label: "Schedule",      icon: CalendarDays,    testId: "nav-schedule" },

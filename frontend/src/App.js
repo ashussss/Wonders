@@ -28,6 +28,7 @@ import Login from "@/pages/Login";
 import ForgotPassword from "@/pages/ForgotPassword";
 import ResetPassword from "@/pages/ResetPassword";
 import NotFound from "@/pages/NotFound";
+import Contacts from "@/pages/Contacts";
 import Register from "@/pages/Register";
 import Blog from "@/pages/Blog";
 import Compare, { CompareIndex, ToolPage, ToolsIndex, Guide, EmbedTool, BestList } from "@/pages/Compare";
@@ -93,6 +94,7 @@ export default function App() {
                 <Route path="/app/library" element={<ContentLibrary />} />
                 <Route path="/app/admin" element={<AdminDashboard />} />
                 <Route path="/app/email" element={<EmailAnalytics />} />
+                <Route path="/app/contacts" element={<Contacts />} />
               </Route>
 
               {/* Legacy redirects */}
