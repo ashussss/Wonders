@@ -50,6 +50,7 @@ export default function WebinarWizard({ open, onClose, onDetailed }) {
   const [brand, setBrand] = useState(null);
   const [approve, setApprove] = useState(true);
   const [busy, setBusy] = useState("");
+  const [bannerFile, setBannerFile] = useState(null); const [bannerPrev, setBannerPrev] = useState("");
   const [ideas, setIdeas] = useState(null); const [ideaBusy, setIdeaBusy] = useState(false);
 
   useEffect(() => {
@@ -79,6 +80,14 @@ export default function WebinarWizard({ open, onClose, onDetailed }) {
     } finally { setFetching(false); }
   };
 
+  const pickBanner = (file) => {
+    if (!file) return;
+    if (!file.type.startsWith("image/")) { toast.error("Pick an image file"); return; }
+    if (file.size > 8 * 1024 * 1024) { toast.error("Image must be under 8MB"); return; }
+    setBannerFile(file); setBannerPrev(URL.createObjectURL(file));
+  };
+  const clearBanner = () => { setBannerFile(null); setBannerPrev(""); setF(p => ({ ...p, cover_image_url: "" })); };
+  const bannerSrc = bannerPrev || f.cover_image_url;
   const suggest = async () => {
     setIdeaBusy(true);
     try { setIdeas((await api.post("/webinars/title-ideas", { title: f.title, description: f.description })).data.ideas); }
@@ -90,6 +99,7 @@ export default function WebinarWizard({ open, onClose, onDetailed }) {
     [!!f.title.trim() && !!f.starts_at, "Title and date set"],
     [hoursAway !== null && hoursAway >= 72, hoursAway !== null && hoursAway < 72 ? "Short notice: reminders whose time has passed are skipped, the rest go out in order" : "Enough lead time for the full reminder sequence"],
     [!!f.join_link.trim(), "Join link added (attendees get it in every reminder)"],
+    [!!bannerSrc, bannerSrc ? "Banner added (sign-up page, emails and cards use it)" : "No banner yet. A banner makes the sign-up page and cards look like your event"],
     [!!f.speaker.trim(), "Speaker named (builds trust on the sign-up page)"],
     [invitees > 0, invitees > 0 ? "People to invite added" : "No one to invite yet. Registrations only come from your list and your posts"],
     [brandDone || !!site.trim(), brandDone ? "Your brand is set (emails and cards use it)" : "Brand: add your website below and we fetch the logo and colours"],
@@ -104,6 +114,11 @@ export default function WebinarWizard({ open, onClose, onDetailed }) {
       const r = await api.post("/webinars", { ...f, description: f.description.trim() || f.title,
         starts_at: wallToUtcISO(f.starts_at, f.timezone), registration_link: "" });
       const wid = r.data.id;
+      if (bannerFile) {
+        setBusy("Uploading your banner…");
+        try { const fd = new FormData(); fd.append("file", bannerFile); await api.post(`/webinars/${wid}/banner`, fd); }
+        catch (e) { toast.error(errText(e, "Couldn't use that banner. You can add it on the webinar page.")); }
+      }
       let people = emails.map(e => ({ name: e.name || e.email, email: e.email }));
       for (const key of Object.keys(pick).filter(k => pick[k])) {
         const c = (await api.get("/contacts", { params: { segment: key, limit: 200 } })).data.contacts;
@@ -171,6 +186,17 @@ export default function WebinarWizard({ open, onClose, onDetailed }) {
               <Field label="Date and time"><input type="datetime-local" className={inp} style={inpStyle} value={f.starts_at} onChange={upd("starts_at")} data-testid="wz-start" /></Field>
               <Field label="Timezone"><select className={inp} style={inpStyle} value={f.timezone} onChange={upd("timezone")}>{TIMEZONES.map(t => <option key={t}>{t}</option>)}</select></Field>
             </div>
+            <Field label="Banner image (optional)" hint={bannerSrc ? "Used on the sign-up page, emails and social cards. Colours of the cards follow it." : "Fetched from your link when it has one. Or upload your own (wide image works best)."}>
+              {bannerSrc ? (
+                <div className="relative" data-testid="wz-banner">
+                  <img src={bannerSrc} alt="Webinar banner" className="w-full max-h-40 object-cover rounded-lg" style={{ border: "1px solid var(--border)" }} onError={e => { e.currentTarget.style.display = "none"; }} />
+                  <button type="button" onClick={clearBanner} className="absolute top-1.5 right-1.5 rounded-full p-1 bg-black/60 text-white" aria-label="Remove banner"><X size={12} /></button>
+                </div>) : null}
+              <label className="inline-block mt-1.5 text-xs font-semibold cursor-pointer" style={{ color: "#ea580c" }}>
+                {bannerSrc ? "Replace image" : "Upload an image"}
+                <input type="file" accept="image/*" className="hidden" data-testid="wz-banner-file" onChange={e => pickBanner(e.target.files?.[0])} />
+              </label>
+            </Field>
             <Field label="Join link" hint="Where people click to join live."><input className={inp} style={inpStyle} value={f.join_link} onChange={upd("join_link")} /></Field>
             <Field label="Speaker (optional)"><input className={inp} style={inpStyle} value={f.speaker} onChange={upd("speaker")} /></Field>
             <Field label="What will people learn? (optional)" hint="Blank is fine, we write it from the title."><textarea rows={2} className={inp} style={inpStyle} value={f.description} onChange={upd("description")} /></Field>
@@ -196,6 +222,7 @@ export default function WebinarWizard({ open, onClose, onDetailed }) {
 
         {step === 3 && (
           <div className="space-y-3">
+            {bannerSrc ? <img src={bannerSrc} alt="" className="w-full max-h-28 object-cover rounded-lg" onError={e => { e.currentTarget.style.display = "none"; }} /> : null}
             <div className="rounded-xl p-3 space-y-1.5" style={{ background: "var(--bg-surface)", border: "1px solid var(--border)" }} data-testid="wz-checks">
               {checks.map(([ok, text], i) => (
                 <div key={i} className="flex gap-2 text-sm items-start" style={{ color: ok ? "var(--text-primary)" : "#B45309" }}>

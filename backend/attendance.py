@@ -53,6 +53,21 @@ async def ensure_indexes(_client=None) -> None:
         pass
 
 
+# ---------------- consent ----------------
+def consent_ok(reg: Dict[str, Any], channel: str) -> bool:
+    """May we contact this registrant on this channel? Everyone who signed up before consent was
+    recorded (imports, older form signups) is treated as before. Once the form recorded a choice,
+    it is respected: email unless they unticked it, WhatsApp/SMS only if they ticked either."""
+    c = reg.get("consent")
+    if not isinstance(c, dict):
+        return True
+    if channel == "email":
+        return c.get("email") is not False
+    if channel in ("whatsapp", "sms"):
+        return bool(c.get("whatsapp") or c.get("sms") or c.get("whatsapp_sms"))
+    return True
+
+
 # ---------------- message log ----------------
 async def record_message(db, *, owner_id: str, webinar_id: str, channel: str, audience: str,
                          recipient: str, res: Dict[str, Any], touch_id: str = "", touch_num: Optional[int] = None,

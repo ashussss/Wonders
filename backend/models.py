@@ -58,6 +58,8 @@ class RegistrantIn(BaseModel):
     phone: Optional[str] = None
     source: str = "form"
     whatsapp_consent: Optional[bool] = None   # ticked on the public form; recorded with time and source
+    sms_consent: Optional[bool] = None
+    email_consent: Optional[bool] = None      # reminders by email; unticked = confirmation only is not sent either
 
 
 class TouchPatch(BaseModel):

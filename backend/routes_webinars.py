@@ -336,8 +336,11 @@ async def public_register(wid: str, data: RegistrantIn, request: Request):
     reg = {"id": str(uuid.uuid4()), "webinar_id": wid, "owner_id": w["owner_id"],
            "name": data.name, "email": data.email.lower(), "phone": data.phone,
            "source": data.source, "attended": False, "registered_at": now_iso()}
-    if data.phone and data.whatsapp_consent is not None:
-        reg["consent"] = {"whatsapp_sms": bool(data.whatsapp_consent), "at": now_iso(), "source": "registration_form"}
+    if data.email_consent is not None or (data.phone and (data.whatsapp_consent is not None or data.sms_consent is not None)):
+        wa = bool(data.phone and data.whatsapp_consent)
+        sms = bool(data.phone and data.sms_consent)
+        reg["consent"] = {"email": data.email_consent is not False, "whatsapp": wa, "sms": sms,
+                          "whatsapp_sms": wa or sms, "at": now_iso(), "source": "registration_form"}
     await db.registrants.insert_one(reg)
     await invites.mark_registered(db, wid, reg["email"])
     asyncio.create_task(_confirm_registrant(wid, reg["id"]))
@@ -364,6 +367,8 @@ async def public_webinar(wid: str):
             "has_banner": has_banner, "next_url": _safe_url(w.get("after_signup_url")),
             "brand_name": brand.get("name") or "", "cta_label": brand.get("cta_label") or "",
             "button_color": brand.get("button_color") or "",
+            "logo_url": brand.get("logo_url") or "", "theme": brand.get("theme"), "font": brand.get("font") or "",
+            "tagline": brand.get("tagline") or "", "powered_by": bool(brand.get("powered_by", True)),
             "button_text_color": brand_kit.readable_on(brand["button_color"]) if brand.get("button_color") else ""}
 
 

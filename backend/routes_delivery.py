@@ -510,6 +510,8 @@ async def _deliver_touch(t: Dict[str, Any], settings: Dict[str, Any], public_bac
             for r in regs:
                 if ch == "email" and not r.get("email") or ch == "whatsapp" and not r.get("phone"):
                     continue
+                if not attendance.consent_ok(r, ch):
+                    continue
                 res = await send_dispatch(ch, settings,
                                            to_email=r.get("email"), to_phone=r.get("phone"),
                                            subject=render(subject, w, ch, r), body=render(r_body, w, ch, r),
@@ -714,6 +716,8 @@ async def send_confirmation(wid: str, reg_id: str) -> Dict[str, Any]:
     log: List[Dict[str, Any]] = []
     for ch in t1.get("channels") or ["email"]:
         if ch == "email" and not reg.get("email") or ch == "whatsapp" and not reg.get("phone"):
+            continue
+        if not attendance.consent_ok(reg, ch):
             continue
         if ch not in PERSONAL_CHANNELS:
             continue
