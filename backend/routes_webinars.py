@@ -259,6 +259,17 @@ async def create_webinar(data: WebinarIn, user=Depends(get_user)):
     return {"id": doc["id"]}
 
 
+@router.post("/webinars/title-ideas")
+async def title_ideas(payload: Dict[str, Any] = Body(default={}), user=Depends(get_user)):
+    """Stronger title options for the new-webinar form (AI, with a rule-based fallback)."""
+    import title_ideas as ti
+    title = str(payload.get("title") or "").strip()
+    desc = str(payload.get("description") or "").strip()
+    if not (title or desc):
+        raise HTTPException(400, "Type a title or a few words about the topic first")
+    return {"ideas": await ti.generate(title, desc, str(payload.get("audience") or "")[:200])}
+
+
 @router.get("/webinars/{wid}")
 async def get_webinar(wid: str, user=Depends(get_user)):
     w = await db.webinars.find_one({"id": wid, "owner_id": user["id"]}, {"_id": 0})
