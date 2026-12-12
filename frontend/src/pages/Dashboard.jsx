@@ -7,6 +7,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import CreateWebinarDialog from "@/components/CreateWebinarDialog";
 import FetchWebinarDialog from "@/components/FetchWebinarDialog";
+import WebinarWizard from "@/components/WebinarWizard";
 import OnboardingTour from "@/components/OnboardingTour";
 import SetupChecklist from "@/components/SetupChecklist";
 import StarField from "@/components/StarField";
@@ -23,6 +24,7 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState(false);
   const [fetchOpen, setFetchOpen] = useState(false);
+  const [wizardOpen, setWizardOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
   const nav = useNavigate();
@@ -113,7 +115,7 @@ export default function Dashboard() {
               whileHover={{ scale: 1.03, boxShadow: "0 0 32px rgba(255,255,255,0.3)" }}
               whileTap={{ scale: 0.97 }}
               data-testid="create-webinar-btn"
-              onClick={() => setOpen(true)}
+              onClick={() => setWizardOpen(true)}
               className="bg-white hover:bg-gray-100 text-black font-semibold px-5 py-2.5 rounded-xl flex items-center gap-2 shadow-lg transition-colors"
             >
               <Plus size={17} /> New Webinar
@@ -121,7 +123,7 @@ export default function Dashboard() {
           </div>
         </motion.header>
 
-        {!loading && <SetupChecklist webinarCount={webinars.length} onNewWebinar={() => setOpen(true)} />}
+        {!loading && <SetupChecklist webinarCount={webinars.length} onNewWebinar={() => setWizardOpen(true)} />}
 
         {/* Tabs */}
         <div className="flex gap-1 mb-6 p-1 rounded-xl w-fit" style={{ background: "var(--bg-sunken)" }}>
@@ -310,6 +312,7 @@ export default function Dashboard() {
         )}
 
       <CreateWebinarDialog open={open} onClose={() => setOpen(false)} onCreated={(id) => { setOpen(false); load(); nav(`/app/webinars/${id}`); }} />
+      <WebinarWizard open={wizardOpen} onClose={() => setWizardOpen(false)} onDetailed={() => setOpen(true)} />
       <FetchWebinarDialog open={fetchOpen} onClose={() => setFetchOpen(false)} onCreated={load} />
       <OnboardingTour />
 

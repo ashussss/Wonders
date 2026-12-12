@@ -7,7 +7,7 @@ import { parseMarkdown, splitInline, headingId } from "@/lib/markdown";
 import { api } from "@/lib/api";
 import ReminderKit from "@/components/ReminderKit";
 import {
-  SITE, COMPARE, COMPARE_ROWS, SHOWUP, compareFaq, TOOLS, titleIdeas, GUIDE, BENCHMARKS, COMPARE_INDEX, TOOLS_INDEX,
+  SITE, COMPARE, COMPARE_ROWS, SHOWUP, compareFaq, TOOLS, titleIdeasDetailed, GUIDE, BENCHMARKS, COMPARE_INDEX, TOOLS_INDEX,
   buildPlan, planToIcs, planToText, pageTitle, BEST,
 } from "@/lib/seoPages";
 
@@ -367,7 +367,7 @@ function RoiCalculator() {
 function TitleGenerator() {
   const [topic, setTopic] = useState("Webinar Promotion"), [audience, setAudience] = useState("B2B Marketers"), [outcome, setOutcome] = useState("double demo bookings"), [n, setN] = useState(5);
   const [copied, setCopied] = useState(-1);
-  const ideas = useMemo(() => titleIdeas({ topic, audience, outcome, number: n }), [topic, audience, outcome, n]);
+  const ideas = useMemo(() => titleIdeasDetailed({ topic, audience, outcome, number: n }), [topic, audience, outcome, n]);
   const copy = (t, i) => { try { navigator.clipboard.writeText(t); setCopied(i); setTimeout(() => setCopied(-1), 1500); } catch (e) { /* ignore */ } };
   return (
     <div>
@@ -379,8 +379,8 @@ function TitleGenerator() {
       </div>
       <ol className="space-y-2">{ideas.map((t, i) => (
         <li key={i} className="flex items-center justify-between gap-3 rounded-lg border border-white/10 px-4 py-3">
-          <span>{t}</span>
-          <button type="button" onClick={() => copy(t, i)} className="text-gray-400 hover:text-white shrink-0" aria-label="Copy title">
+          <span>{t.title}<span className="block text-xs text-gray-400 mt-0.5">{t.angle}: {t.why} · {t.length} characters{t.length > 70 ? " (a bit long for email subjects)" : ""}</span></span>
+          <button type="button" onClick={() => copy(t.title, i)} className="text-gray-400 hover:text-white shrink-0" aria-label="Copy title">
             {copied === i ? <Check size={16} /> : <Copy size={16} />}
           </button>
         </li>

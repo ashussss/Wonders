@@ -47,14 +47,31 @@ async def ensure_indexes(_client=None) -> None:
         from database import db
         await db.message_events.create_index([("owner_id", 1), ("provider_message_id", 1)])
         await db.message_events.create_index([("webinar_id", 1), ("owner_id", 1)])
+        await db.message_events.create_index([("owner_id", 1), ("recipient", 1)])     # contacts dashboard
+        await db.contact_profiles.create_index([("owner_id", 1), ("email", 1)], unique=True)
     except Exception:  # noqa: BLE001
         pass
+
+
+# ---------------- consent ----------------
+def consent_ok(reg: Dict[str, Any], channel: str) -> bool:
+    """May we contact this registrant on this channel? Everyone who signed up before consent was
+    recorded (imports, older form signups) is treated as before. Once the form recorded a choice,
+    it is respected: email unless they unticked it, WhatsApp/SMS only if they ticked either."""
+    c = reg.get("consent")
+    if not isinstance(c, dict):
+        return True
+    if channel == "email":
+        return c.get("email") is not False
+    if channel in ("whatsapp", "sms"):
+        return bool(c.get("whatsapp") or c.get("sms") or c.get("whatsapp_sms"))
+    return True
 
 
 # ---------------- message log ----------------
 async def record_message(db, *, owner_id: str, webinar_id: str, channel: str, audience: str,
                          recipient: str, res: Dict[str, Any], touch_id: str = "", touch_num: Optional[int] = None,
-                         scheduled_at: Optional[str] = None) -> None:
+                         scheduled_at: Optional[str] = None, subject: str = "") -> None:
     """Log one send attempt. Never raises: logging must not break a send."""
     try:
         ok = bool(res.get("ok"))
@@ -64,7 +81,8 @@ async def record_message(db, *, owner_id: str, webinar_id: str, channel: str, au
             "recipient": (recipient or "").lower(), "provider": res.get("provider") or "",
             "provider_message_id": _msg_id(res.get("external_id")),
             "status": "sent" if ok else "failed", "error": "" if ok else str(res.get("detail") or "")[:300],
-            "scheduled_at": scheduled_at, "sent_at": now_iso(), "events": []})
+            "scheduled_at": scheduled_at, "sent_at": now_iso(), "events": [],
+            **({"subject": subject[:200]} if subject else {})})
     except Exception:  # noqa: BLE001
         pass
 

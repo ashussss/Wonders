@@ -19,6 +19,7 @@ from routes_blog import publish_due
 from routes_social import router as social_router
 from routes_leads import router as leads_router
 from routes_attendance import router as attendance_router
+from routes_contacts import router as contacts_router
 import attendance
 import social
 import pseo
@@ -96,6 +97,7 @@ app.include_router(webinars_router)
 app.include_router(settings_router)
 app.include_router(delivery_router)
 app.include_router(attendance_router)
+app.include_router(contacts_router)
 app.include_router(blog_router)
 app.include_router(gsc_router)
 app.include_router(social_router)

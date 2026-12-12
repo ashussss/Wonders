@@ -315,9 +315,9 @@ export const TOOLS = {
   },
   "webinar-title-generator": {
     name: "Webinar Title Generator",
-    title: "Free Webinar Title Generator: 12 Title Ideas in Seconds",
-    description: "Free webinar title generator: enter your topic, audience and outcome to get 12 clear, benefit-led webinar title ideas you can copy. No sign-up needed.",
-    intro: "Enter your topic, who it's for and the result they'll get. You get 12 title ideas in proven formats: how-to, numbered, mistakes, case study and live workshop. Edit the one that sounds most like you.",
+    title: "Free Webinar Title Generator: 8 Strategic Title Ideas in Seconds",
+    description: "Free webinar title generator: enter your topic, audience and outcome to get 8 benefit-led webinar title ideas, each with the angle it uses you can copy. No sign-up needed.",
+    intro: "Enter your topic, who it's for and the result they'll get. You get 8 title ideas, each built on a different angle: specific result, contrarian, what to stop doing, live-only, curiosity, case study and more. Edit the one that sounds most like you.",
     how: [
       "Lead with the outcome the audience wants, not the product.",
       "Name the audience so the right people recognise themselves.",
@@ -334,25 +334,26 @@ export const TOOLS = {
 };
 
 export function titleIdeas({ topic = "", audience = "", outcome = "", number = 5 }) {
+  return titleIdeasDetailed({ topic, audience, outcome, number }).map((x) => x.title);
+}
+
+// Each idea has an angle and a plain reason it works, so the host can pick on purpose.
+export function titleIdeasDetailed({ topic = "", audience = "", outcome = "", number = 5 }) {
   const t = topic.trim() || "Webinar Promotion";
-  const a = audience.trim() || "Marketers";
-  const o = outcome.trim() || "get more results";
-  const n = Math.max(3, Math.min(12, Number(number) || 5));
-  const cap = (s) => s.replace(/\b([a-z])/g, (m) => m.toUpperCase());
+  const a = audience.trim() || "marketers";
+  const o = (outcome.trim() || "get more results").replace(/^to\s+/i, "");
+  const n = Math.max(3, Math.min(9, Number(number) || 5));
+  const cap = (s) => s.replace(/^([a-z])/, (m) => m.toUpperCase());
   return [
-    `How ${a} Can ${cap(o)} With ${t}`,
-    `${n} ${t} Strategies That Help ${a} ${cap(o)}`,
-    `${t} for ${a}: A Live Step-by-Step Workshop`,
-    `The ${t} Playbook: How to ${cap(o)} in 30 Days`,
-    `${n} ${t} Mistakes ${a} Make (and How to Fix Them)`,
-    `From Zero to Results: ${t} for ${a}`,
-    `Live Q&A: Your ${t} Questions, Answered`,
-    `How We Used ${t} to ${cap(o)} (Case Study)`,
-    `${t} in 2026: What's Working for ${a} Right Now`,
-    `Stop Guessing: A Simple ${t} Framework for ${a}`,
-    `${cap(o)} Faster: ${n} ${t} Tactics You Can Use Today`,
-    `${t}, Explained: A Practical Guide for ${a}`,
-  ];
+    { angle: "Specific result", why: "Names who it is for and what they walk away with.", title: `How ${a} can ${o}, step by step` },
+    { angle: "Contrarian", why: "Challenges what your audience has been told, so it stops the scroll.", title: `Why most ${t} advice fails ${a}` },
+    { angle: "Stop doing", why: "People act faster to avoid a loss than to gain a win.", title: `${n} ${t} mistakes ${a} should stop making` },
+    { angle: "Without the pain", why: "Promises the result and removes the usual objection.", title: `${cap(o)} without adding more work` },
+    { angle: "Live only", why: "Gives a reason to come live instead of waiting for the replay.", title: `Live ${t} clinic for ${a}: bring your questions` },
+    { angle: "Curiosity", why: "A question your audience wants answered about their peers.", title: `What do the best ${a} do differently on ${t}?` },
+    { angle: "Case study", why: "Real examples beat theory. Use it only if you have one.", title: `How ${a} ${o}: ${n} real examples from ${t}` },
+    { angle: "Time-boxed", why: "A clear time limit lowers the effort of saying yes.", title: `${cap(o)} in 45 minutes: a ${t} workshop for ${a}` },
+  ].map((x) => ({ ...x, length: x.title.length }));
 }
 
 // ── Pillar guide ─────────────────────────────────────────────────────────────
