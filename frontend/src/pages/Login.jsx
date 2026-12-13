@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/lib/auth";
 import { toast } from "sonner";
 import StarField from "@/components/StarField";
+import GoogleSignIn from "@/components/GoogleSignIn";
 
 const STATS = [
   { icon: TrendingUp, value: "7", label: "reminder channels" },
@@ -118,6 +119,7 @@ export default function Login() {
           data-testid="login-form">
           <h2 className="text-3xl font-bold tracking-tight text-white mb-1" style={{ fontFamily: 'Outfit' }}>Welcome back</h2>
           <p className="text-sm text-white/50 mb-7">Your next webinar deserves a full room.</p>
+          <GoogleSignIn next={next} text="signin_with" />
 
           <FloatLabel label="Email" focused={focus === "email" || !!email} testId="login-email-wrap">
             <input data-testid="login-email" type="email" required value={email}
