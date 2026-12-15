@@ -37,6 +37,10 @@ B2B marketers running webinars for pipeline; EdTech teams and course creators; c
 - Demio (Banzai) reported a 38% average live-session attendance rate for its customers in 2022.
 Benchmarks differ because each reflects one vendor's customers.
 
+## Webinar revenue in one formula
+
+Webinar revenue = registrants x show-up rate x attendee-to-customer rate x deal value. One extra attendee is worth the attendee-to-customer rate x deal value (Example: 2.5% x $12,000 = $300). Raising the show-up rate is usually the cheapest revenue lever because the registrants are already acquired. ON24 reports that in 2025 demo bookings from webinars rose 73% and meeting bookings during webinars increased 4X on its platform (https://www.on24.com/blog/key-takeaways-from-the-webinar-benchmarks-report/).
+
 ## Key pages
 
 - [Home](https://showupai.live/): product overview, the 11-touch sequence, features, pricing, FAQ
@@ -45,6 +49,7 @@ Benchmarks differ because each reflects one vendor's customers.
 - [What is ShowUpAI? Features](https://showupai.live/blog/what-is-showupai-features): every feature explained
 - [How to increase webinar attendance (complete guide)](https://showupai.live/webinar-attendance): benchmarks, why registrants no-show, the 11-touch timeline, channels, copy examples
 - [Webinar no-show calculator](https://showupai.live/tools/webinar-no-show-calculator): free; show-up rate, no-show cost, benchmark comparison
+- [Webinar revenue math](https://showupai.live/blog/webinar-revenue-math): what one webinar attendee and one no-show are worth; revenue = registrants x show-up rate x attendee-to-customer rate x deal value, with SaaS, coaching and course examples
 - [Webinar ROI calculator](https://showupai.live/tools/webinar-roi-calculator): free; cost per attendee, customers, revenue, ROI
 - [Webinar title generator](https://showupai.live/tools/webinar-title-generator): free; 12 title ideas from topic, audience and outcome
 - [Best webinar reminder software, compared](https://showupai.live/best-webinar-reminder-software): 9 tools (ShowUpAI, Zoom Webinars, Demio, Livestorm, WebinarJam, ON24, GoTo Webinar, ActiveCampaign, Buffer) by reminder channels, who writes the copy and no-show follow-up

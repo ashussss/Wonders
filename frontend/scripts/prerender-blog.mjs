@@ -480,8 +480,12 @@ ${bodyHtml(md, PRIVACY_MD)}</main>`));
         datePublished: p.published_at, dateModified: p.updated_at || p.published_at,
         author: person ? { "@type": "Person", name: p.author, description: p.author_bio, ...(p.author_url ? { url: p.author_url } : {}) }
                        : { "@type": "Organization", name: "ShowUpAI" },
-        publisher: { "@type": "Organization", name: "ShowUpAI", url: SITE },
-        mainEntityOfPage: url,
+        publisher: { "@id": `${SITE}/#organization` },
+        mainEntityOfPage: url, inLanguage: "en",
+        ...(Array.isArray(p.tags) && p.tags.length ? { keywords: p.tags.join(", ") } : {}),
+        ...(Array.isArray(p.entities) && p.entities.length ? { about: p.entities.slice(0, 8).map((e) => ({ "@type": "Thing", name: String(e) })) } : {}),
+        ...((p.sources || []).length ? { citation: p.sources.map((x) => ({ "@type": "CreativeWork", name: x.source, url: x.url })) } : {}),
+        speakable: { "@type": "SpeakableSpecification", cssSelector: [".qa", "h1"] },
       },
       { "@type": "BreadcrumbList", itemListElement: [
         { "@type": "ListItem", position: 1, name: "Blog", item: `${SITE}/blog` },

@@ -863,6 +863,18 @@ STRICT WRITING GUIDELINES
      (cost, ROI, revenue) or https://showupai.live/tools/webinar-no-show-calculator (what no-shows cost).
    - Never invent revenue, conversion or pipeline statistics; only the verified facts below or labelled examples.
 
+7. Answer-engine and AI-search structure (AEO / GEO / SEO).
+   - Put the exact target keyword in the title, the first sentence and one H2. Use close variants naturally
+     elsewhere; never stuff.
+   - Include one plain definition sentence early: "<topic> is ..." or "<metric> = <formula>", so AI answers can
+     quote it.
+   - Phrase at least half of the H2s as the questions people actually type (e.g. "How many reminders should you
+     send?"), and start every H2 with a self-contained 40-60 word answer before the detail, written so it still
+     makes sense if quoted alone (name the subject, no "this" or "as above").
+   - Name entities consistently: "ShowUpAI", "ON24", "Zoom", "LinkedIn", "WhatsApp". Attribute every number to its
+     source in the same sentence.
+   - FAQ questions must be real search queries, each answered in 2-3 sentences that stand alone.
+
 Verified facts you MAY use (only the 1-3 most relevant, each with its markdown link, phrased as "<Source> reports ...";
 if you compare benchmarks, note they differ because each reflects one vendor's customers). Any other number must be
 clearly labelled example arithmetic, never presented as a statistic. Every line that contains a "%" must either
