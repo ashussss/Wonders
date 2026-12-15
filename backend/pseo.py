@@ -54,6 +54,12 @@ FACTS = [
         "source": "ON24", "url": "https://www.on24.com/blog/key-takeaways-from-the-webinar-benchmarks-report/",
     },
     {
+        "fact": "ON24's 2026 Digital Engagement Benchmarks (2025 platform data) report that demo bookings from webinars rose "
+                "73%, meeting bookings during webinars increased 4X, live chat with sales teams rose 51%, and engagement "
+                "with calls-to-action per attendee increased 49%; 43% of attendees chose to watch on demand.",
+        "source": "ON24", "url": "https://www.on24.com/blog/key-takeaways-from-the-webinar-benchmarks-report/",
+    },
+    {
         "fact": "Livestorm reports an average webinar show-up rate of 51.3% across industries on its platform, and says "
                 "browser-based webinar platforms showed a 53% higher attendance rate than traditional (download-based) ones.",
         "source": "Livestorm", "url": "https://livestorm.co/blog/boost-webinar-attendance-rate",
@@ -233,6 +239,22 @@ SEED_KEYWORDS = [
     ("webinar funnel strategy", "informational"),
     ("webinar lead scoring", "informational"),
     ("webinar attendance report template", "informational"),
+    # batch 5 (2026-12-15): revenue / pipeline angle
+    ("cost of webinar no shows", "informational"),
+    ("webinar revenue per attendee", "informational"),
+    ("how webinars generate pipeline for b2b saas", "informational"),
+    ("webinar to demo conversion rate", "informational"),
+    ("how to book sales meetings from a webinar", "informational"),
+    ("webinar sales follow up for attendees", "informational"),
+    ("webinar pipeline attribution", "informational"),
+    ("how to sell on a webinar without being salesy", "informational"),
+    ("webinar offer for high ticket coaching", "informational"),
+    ("webinar to paid course conversion", "informational"),
+    ("revenue from webinar replays", "informational"),
+    ("webinar call to action examples that convert", "informational"),
+    ("how to prove webinar roi to leadership", "informational"),
+    ("customer webinar upsell and expansion revenue", "informational"),
+    ("webinar no shows lost revenue recovery", "informational"),
 ]
 
 
@@ -647,6 +669,9 @@ Suggest {n} NEW search keywords that webinar hosts, B2B marketers, community man
 customer-education teams actually type into Google. Each must be a different search intent from every topic above and
 from each other. Mix how-to, templates/examples, checklists, mistakes, by-industry and by-channel angles. Lowercase,
 3-9 words, no brand names except well-known webinar platforms, no years.
+At least a third of the keywords must connect webinars to revenue: pipeline from webinars, demos or meetings booked
+from webinars, the cost of no-shows, revenue per attendee, webinar ROI, webinar sales follow-up, webinar to customer
+conversion.
 Every keyword must be about getting registrants to show up and engage: webinar/virtual event/community event/workshop
 attendance, no-shows, reminders, invitations, promotion, follow-up, or comparing webinar platforms. Do NOT suggest
 in-person/conference logistics (badges, NFC, QR check-in, venues), HR/employee training, chatbots, ABM or pricing.
@@ -822,6 +847,34 @@ STRICT WRITING GUIDELINES
      Do NOT claim it adapts timing to engagement, personalises send times per person, detects who has joined live,
      matches brand tone, or anything else not listed.
 
+6. Revenue angle (REQUIRED in every article).
+   - Readers care about webinars because they create pipeline and revenue. Include one H2 that connects THIS topic
+     to revenue, named for the topic (e.g. "What this does to your pipeline", "The revenue math behind <topic>").
+   - In it, show the revenue chain step by step with numbers that fit this topic's scenario, every line labelled
+     "Example": registrants x show-up rate = attendees; attendees x rate that book a demo/meeting or buy = sales
+     conversations or customers; customers x deal value = revenue. Then show the same chain with a better show-up
+     rate (or whatever lever this topic improves) and state the revenue difference and what one extra attendee is
+     worth. Vary deal value and rates by audience (e.g. $49 course, $2,000 coaching, $12,000 B2B SaaS deal). Check
+     every multiplication.
+   - Explain which revenue lever this topic moves (more attendees, warmer attendees who book demos, faster
+     follow-up to no-shows, recovered replay viewers) and how to measure it (demos booked, meetings, deals sourced,
+     revenue per registrant).
+   - Link once, inside a sentence, to the free calculator that fits: https://showupai.live/tools/webinar-roi-calculator
+     (cost, ROI, revenue) or https://showupai.live/tools/webinar-no-show-calculator (what no-shows cost).
+   - Never invent revenue, conversion or pipeline statistics; only the verified facts below or labelled examples.
+
+7. Answer-engine and AI-search structure (AEO / GEO / SEO).
+   - Put the exact target keyword in the title, the first sentence and one H2. Use close variants naturally
+     elsewhere; never stuff.
+   - Include one plain definition sentence early: "<topic> is ..." or "<metric> = <formula>", so AI answers can
+     quote it.
+   - Phrase at least half of the H2s as the questions people actually type (e.g. "How many reminders should you
+     send?"), and start every H2 with a self-contained 40-60 word answer before the detail, written so it still
+     makes sense if quoted alone (name the subject, no "this" or "as above").
+   - Name entities consistently: "ShowUpAI", "ON24", "Zoom", "LinkedIn", "WhatsApp". Attribute every number to its
+     source in the same sentence.
+   - FAQ questions must be real search queries, each answered in 2-3 sentences that stand alone.
+
 Verified facts you MAY use (only the 1-3 most relevant, each with its markdown link, phrased as "<Source> reports ...";
 if you compare benchmarks, note they differ because each reflects one vendor's customers). Any other number must be
 clearly labelled example arithmetic, never presented as a statistic. Every line that contains a "%" must either
@@ -838,7 +891,8 @@ Format rules:
   paragraphs, simple markdown tables, ``` code blocks, and "> **Key Takeaway:** ..." callout lines.
 - No H1 (the title is shown separately). No images, no emojis, no YAML frontmatter inside "content".
   Use plain ASCII hyphens "-", never em-dashes.
-- Links ONLY to: the fact URLs above, https://showupai.live, and the published articles listed, copied exactly.
+- Links ONLY to: the fact URLs above, https://showupai.live, https://showupai.live/tools/webinar-roi-calculator,
+  https://showupai.live/tools/webinar-no-show-calculator, and the published articles listed, copied exactly.
   Do not invent or guess URLs; unknown /blog/ links are removed.
 - Do NOT add a "By the numbers" section or a table listing all the facts. Only if the topic itself is about rates,
   benchmarks or statistics may you add one comparison table of the relevant facts.

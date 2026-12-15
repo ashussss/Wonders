@@ -5,6 +5,7 @@ import { api, fmtDate, API_BASE } from "@/lib/api";
 import { parseMarkdown, splitInline, headingId, tocFrom, relatedPosts } from "@/lib/markdown";
 import ReminderKit, { KitBar } from "@/components/ReminderKit";
 import BlogHeader from "@/components/BlogHeader";
+import RevenueMath from "@/components/RevenueMath";
 
 function setMeta(name, content, attr = "name") {
   if (!content) return;
@@ -378,6 +379,8 @@ export default function BlogPostPage() {
           <MarkdownBody content={content} insert={<ReminderKit source={post.slug} placement="mid-article" />} />
         )}
       </article>
+
+      <RevenueMath source={post.slug} />
 
       {faqs.length > 0 && (
         <section className="mt-10 p-4 border rounded-lg">
