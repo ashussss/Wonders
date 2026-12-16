@@ -613,6 +613,10 @@ async def dispatch(channel: str, settings: Dict[str, Any], to_email: Optional[st
     if channel == "whatsapp":
         if not to_phone:
             return DeliveryResult(False, "whatsapp", "No recipient phone")
+        import wa_cloud
+        if wa_cloud.configured(settings):          # the tenant's own Meta number, no middleman
+            r = await wa_cloud.send(settings, to_phone, body)
+            return DeliveryResult(r["ok"], "whatsapp", r.get("detail", ""), external_id=r.get("id"))
         return await send_twilio(settings, to_phone, body, prefer_whatsapp=True, media_url=image_url)
     if channel == "circle":
         return await post_circle_space(settings, subject, body)

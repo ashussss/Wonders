@@ -133,6 +133,15 @@ export default function Settings() {
         <Field label="Instagram Business Account ID" k="instagram_business_id" s={s} set={set} hint="Instagram must be a Business/Creator account linked to the Facebook Page."/>
       </Group>
 
+      <Group title="WhatsApp Cloud API (Meta, direct: your own number, free replies inbox)">
+        <WaSetup />
+        <Field label="Phone number ID" k="wa_phone_number_id" s={s} set={set} hint="Meta for Developers > your app > WhatsApp > API setup."/>
+        <Field label="Access token" k="wa_token" s={s} set={set} hint="Use a permanent system-user token, not the 24-hour test token."/>
+        <Field label="App secret" k="wa_app_secret" s={s} set={set} hint="Meta app > Settings > Basic. Lets ShowUp check that incoming messages really come from Meta."/>
+        <Field label="Template name (optional)" k="wa_template_name" s={s} set={set} hint="An approved template with ONE body variable like {{1}}. Used for reminders to people who haven't messaged you in 24 hours."/>
+        <Field label="Template language (optional)" k="wa_template_lang" s={s} set={set} hint="e.g. en_GB or en_US"/>
+      </Group>
+
       <Group title="WhatsApp / SMS (Twilio, optional)">
         <Field label="Twilio Account SID" k="twilio_sid" s={s} set={set}/>
         <Field label="Twilio Auth Token" k="twilio_token" s={s} set={set}/>
@@ -292,6 +301,21 @@ function Row({label, children}) {
     <span className="block text-xs font-semibold uppercase tracking-wider mb-1" style={{ color: "var(--text-muted)" }}>{label}</span>
     {children}
   </label>;
+}
+function WaSetup() {
+  const [info, setInfo] = useState(null);
+  useEffect(() => { api.get("/inbox/setup").then(r => setInfo(r.data)).catch(() => {}); }, []);
+  if (!info) return null;
+  const row = (l, v) => <div className="text-xs mb-1.5"><span style={{ color: "var(--text-muted)" }}>{l}: </span><code className="break-all select-all" style={{ color: "var(--text-primary)" }}>{v}</code></div>;
+  return (
+    <Banner>
+      <div className="font-semibold mb-1">{info.configured ? "Connected. Replies appear in Inbox." : "Not connected yet."}</div>
+      <div className="mb-2">In Meta for Developers > WhatsApp > Configuration, set the webhook to this and subscribe to "messages":</div>
+      {row("Callback URL", info.webhook_url || "(backend URL not set)")}
+      {row("Verify token", info.verify_token)}
+      {!info.has_app_secret && <div className="text-xs mt-1">Add the App secret below, or incoming messages are rejected.</div>}
+    </Banner>
+  );
 }
 function Field({label, k, s, set, hint}) {
   return <label className="block">

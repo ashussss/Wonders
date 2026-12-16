@@ -104,6 +104,11 @@ class SettingsIn(BaseModel):
     twilio_sid: Optional[str] = None
     twilio_token: Optional[str] = None
     twilio_from: Optional[str] = None
+    wa_phone_number_id: Optional[str] = None   # Meta WhatsApp Cloud API (the tenant's own number)
+    wa_token: Optional[str] = None
+    wa_app_secret: Optional[str] = None        # checks that webhook calls really come from Meta
+    wa_template_name: Optional[str] = None     # approved template (1 body variable) for messages outside the 24h window
+    wa_template_lang: Optional[str] = None
     circle_api_key: Optional[str] = None
     circle_space_id: Optional[str] = None
     default_touches: Optional[Dict[str, bool]] = None
