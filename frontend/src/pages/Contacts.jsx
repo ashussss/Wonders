@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Check, Loader2, Mail, Search, Trash2, Users, X } from "@/components/Icons";
 import { api, fmtDate } from "@/lib/api";
 import { toast } from "sonner";
+import { useAuth } from "@/lib/auth";
+import { exportCsvToGoogleSheet } from "@/lib/google";
 
 // Contacts + communication dashboard. One row per person across all webinars of the workspace,
 // built from invite lists, registrants, attendance and the message log (Brevo webhook events).
@@ -237,6 +239,7 @@ function AddToWebinar({ emails, onClose, onDone }) {
 }
 
 export default function Contacts() {
+  const { user } = useAuth();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [q, setQ] = useState(""); const [qInput, setQInput] = useState("");
@@ -260,13 +263,25 @@ export default function Contacts() {
   const toggle = (e) => setSel(s => { const n = new Set(s); n.has(e) ? n.delete(e) : n.add(e); return n; });
   const clear = () => { setQ(""); setQInput(""); setTag(""); setBand(""); setStatus(""); setSource(""); setSegment(""); };
   const filtered = q || tag || band || status || source || segment;
-  const exportCsv = () => {
+  const csvText = () => {
     const esc = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
     const head = ["Name", "Email", "Phone", "Tags", "Score", "Source", "Added", "Message status"];
-    const lines = [head.join(",")].concat(rows.map(r => [r.name, r.email, r.phone, [...r.tags, ...r.auto_tags].join("; "), r.score, r.source.join("; "), r.added_at, STATUS_LABEL[r.msg_status]].map(esc).join(",")));
+    return [head.join(",")].concat(rows.map(r => [r.name, r.email, r.phone, [...r.tags, ...r.auto_tags].join("; "), r.score, r.source.join("; "), r.added_at, STATUS_LABEL[r.msg_status]].map(esc).join(","))).join("\n");
+  };
+  const exportCsv = () => {
     const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([lines.join("\n")], { type: "text/csv" }));
+    a.href = URL.createObjectURL(new Blob([csvText()], { type: "text/csv" }));
     a.download = "contacts.csv"; a.click();
+  };
+  const [sheetBusy, setSheetBusy] = useState(false);
+  const exportSheet = async () => {
+    setSheetBusy(true);
+    try {
+      const url = await exportCsvToGoogleSheet(`ShowUp AI contacts ${new Date().toISOString().slice(0, 10)}`, csvText(), user?.email);
+      toast.success("Saved to your Google Drive", { action: { label: "Open Sheet", onClick: () => window.open(url, "_blank", "noopener") } });
+      window.open(url, "_blank", "noopener");
+    } catch (e) { toast.error(e.message || "Google Sheets export failed"); }
+    finally { setSheetBusy(false); }
   };
   const messageSegment = async () => {
     try {
@@ -380,6 +395,7 @@ export default function Contacts() {
             <Mail size={13} className="inline mr-1" />Quick send
           </button>
           <button className={btn} style={{ background: "var(--bg-elevated)" }} onClick={exportCsv} data-testid="export-csv">Export CSV</button>
+          <button className={btn} style={{ background: "var(--bg-elevated)" }} onClick={exportSheet} disabled={sheetBusy || !rows.length} data-testid="export-google-sheets">{sheetBusy ? "Saving to Sheets…" : "Export to Google Sheets"}</button>
           <button className={btn} style={{ background: "var(--bg-elevated)" }} disabled={!sel.size} onClick={() => setModal("webinar")} data-testid="bulk-webinar">Add to webinar</button>
         </div>
         <div className="overflow-x-auto">

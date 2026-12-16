@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/lib/auth";
 import { toast } from "sonner";
 import StarField from "@/components/StarField";
+import GoogleSignIn from "@/components/GoogleSignIn";
 
 const PERKS = [
   "8 AI-written touches per webinar",
@@ -97,6 +98,7 @@ export default function Register() {
 
           <h2 className="text-3xl font-bold tracking-tight text-white mb-1" style={{ fontFamily: "Outfit" }}>Create account</h2>
           <p className="text-sm text-white/50 mb-7">14-day free trial. No card required.</p>
+          <GoogleSignIn text="signup_with" />
 
           <FloatLabel label="Full name" focused={focus === "name" || !!name}>
             <input data-testid="reg-name" type="text" required value={name}

@@ -111,7 +111,7 @@ const STYLE = `<style>.pr{max-width:720px;margin:0 auto;padding:24px;font-family
 .pr .qa{background:#f6f6f6;border-left:4px solid #EA580C;padding:4px 16px;border-radius:8px}</style>`;
 
 // Same footer on every prerendered page: About/Privacy/contact links and the founder are trust signals for search and AI answers.
-const SITE_FOOTER = `<footer><p>© ShowUpAI · <a href="/about">About</a> · <a href="/blog">Blog</a> · <a href="/tools">Free tools</a> · <a href="/compare">Compare</a> · <a href="/privacy">Privacy</a></p>
+const SITE_FOOTER = `<footer><p>© ShowUpAI · <a href="/about">About</a> · <a href="/blog">Blog</a> · <a href="/tools">Free tools</a> · <a href="/compare">Compare</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></p>
 <p>Built by <a href="/about">Ashutosh Kumar Singh</a>, B2B marketer with 13+ years in SEO, content, demand generation and events.</p>
 <address>Contact: <a href="mailto:hello@showupai.live">hello@showupai.live</a></address></footer>`;
 
@@ -429,6 +429,23 @@ async function main() {
 ${bodyHtml(md, PRIVACY_MD)}</main>`));
   } catch (e) {
     console.log("[prerender] privacy page skipped:", e.message);
+  }
+
+  // Terms of service: same text as the /terms React page (src/lib/termsOfService.js).
+  try {
+    const md = await loadMarkdown();
+    const { TERMS_MD, TERMS_UPDATED } = await loadLib("termsOfService");
+    fs.writeFileSync(path.join(BUILD, "terms.html"), withRoot(setHead(shell, {
+      title: "Terms of Service | ShowUpAI",
+      description: "The terms for using ShowUpAI, the webinar attendance software at showupai.live.",
+      url: `${SITE}/terms`, image: `${SITE}/og-image.png`, type: "website",
+      jsonld: { "@context": "https://schema.org", "@type": "WebPage", "@id": `${SITE}/terms#webpage`, url: `${SITE}/terms`,
+        name: "ShowUpAI Terms of Service", dateModified: TERMS_UPDATED, about: { "@id": `${SITE}/#organization` }, isPartOf: { "@id": `${SITE}/#website` } },
+    }), `<header><nav aria-label="Main"><a href="/">ShowUpAI</a> · <a href="/blog">Blog</a> · <a href="/about">About</a></nav></header>
+<main><h1>Terms of Service</h1><p>Last updated <time datetime="${TERMS_UPDATED}">${TERMS_UPDATED}</time></p>
+${bodyHtml(md, TERMS_MD)}</main>`));
+  } catch (e) {
+    console.log("[prerender] terms page skipped:", e.message);
   }
 
   // Login and register: account forms with no search value (and /register competes with /waitlist).

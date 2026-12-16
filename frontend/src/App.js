@@ -34,6 +34,7 @@ import Blog from "@/pages/Blog";
 import Compare, { CompareIndex, ToolPage, ToolsIndex, Guide, EmbedTool, BestList } from "@/pages/Compare";
 import About from "@/pages/About";
 import Privacy from "@/pages/Privacy";
+import Terms from "@/pages/Terms";
 import BlogPost from "@/pages/BlogPost";
 
 function Protected({ children }) {
@@ -68,6 +69,7 @@ export default function App() {
               <Route path="/checkout/:plan" element={<Checkout />} />
               <Route path="/about" element={<About />} />
               <Route path="/privacy" element={<Privacy />} />
+              <Route path="/terms" element={<Terms />} />
               <Route path="/blog" element={<Blog />} />
               <Route path="/blog/:slug" element={<BlogPost />} />
               <Route path="/compare" element={<CompareIndex />} />

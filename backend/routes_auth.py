@@ -54,6 +54,55 @@ async def login(request: Request, data: UserLogin):
             "user": {"id": user["id"], "email": user["email"], "name": user["name"], "role": user.get("role", "user")}}
 
 
+# ══════════════════════════════════════════════
+# SIGN IN WITH GOOGLE (Google Identity Services ID token)
+# ══════════════════════════════════════════════
+def _google_client_id() -> str:
+    import os
+    return os.environ.get("GOOGLE_OAUTH_CLIENT_ID", "").strip()
+
+
+@router.get("/google/config")
+async def google_config():
+    """Public: the OAuth client ID the frontend needs for the Google button."""
+    return {"client_id": _google_client_id()}
+
+
+@router.post("/google")
+@limiter.limit("20/minute")
+async def google_login(request: Request, payload: dict = Body(default={})):
+    """Sign in or sign up with a Google ID token (one-click SSO)."""
+    client_id = _google_client_id()
+    if not client_id:
+        raise HTTPException(503, "Google sign-in is not set up yet")
+    credential = payload.get("credential") or ""
+    if not credential:
+        raise HTTPException(400, "Missing Google credential")
+    try:
+        from google.oauth2 import id_token
+        from google.auth.transport import requests as g_requests
+        import asyncio
+        info = await asyncio.to_thread(id_token.verify_oauth2_token, credential, g_requests.Request(), client_id)
+    except Exception:
+        raise HTTPException(401, "Google sign-in failed. Please try again.")
+    email = (info.get("email") or "").lower()
+    if not email or not info.get("email_verified"):
+        raise HTTPException(401, "Your Google email is not verified")
+    user = await db.users.find_one({"email": email})
+    if user and user.get("agency_id"):
+        raise HTTPException(401, "This is a client workspace. Sign in through your agency account.")
+    if not user:
+        import secrets
+        name = info.get("name") or email.split("@")[0]
+        user = await create_user(email, name, secrets.token_urlsafe(32))
+    sets = {"google_sub": info.get("sub"), "last_google_login": now_iso()}
+    if info.get("picture"):
+        sets["avatar_url"] = info["picture"]
+    await db.users.update_one({"id": user["id"]}, {"$set": sets})
+    return {"token": make_token(user["id"]),
+            "user": {"id": user["id"], "email": user["email"], "name": user["name"], "role": user.get("role", "user")}}
+
+
 @router.get("/me")
 async def me(user=Depends(get_user)):
     out = {k: v for k, v in user.items() if k != "password" and not k.startswith("_")}
