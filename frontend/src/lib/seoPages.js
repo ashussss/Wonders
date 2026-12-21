@@ -414,6 +414,78 @@ export const TOOLS = {
       ["How long after the webinar should I measure revenue?", "Use your normal sales cycle. If deals usually close in 60 days, check the attendee list against closed deals 60 days after the event, then again a quarter later."],
     ],
   },
+  "webinar-calendar-invite-generator": {
+    name: "Webinar Calendar Invite Generator",
+    title: "Free Webinar Calendar Invite Generator (.ics, Google, Outlook)",
+    description: "Free tool: make a webinar calendar invite with the join link and a 1-hour reminder. Download an .ics file or add it to Google Calendar or Outlook. No sign-up.",
+    intro: "Enter the title, start time, length and join link. You get an .ics file that works in Apple Calendar, Outlook and Google Calendar, plus one-click links for Google Calendar and Outlook. The invite includes a reminder one hour before.",
+    how: [
+      "The start time is saved as an exact moment, so each person sees it in their own time zone.",
+      "The join link goes in the description and the location field.",
+      "A reminder alarm fires one hour before the start.",
+    ],
+    faq: [
+      ["How do I create a calendar invite for a webinar?", "Enter the title, start time, length and join link, then download the .ics file or use the Google Calendar or Outlook link. Attach the .ics to your registration confirmation so people can add it in one click."],
+      ["Does an .ics file work in Google Calendar and Outlook?", "Yes. .ics is the standard calendar file format, and Google Calendar, Outlook and Apple Calendar can all import it."],
+      ["Why send a calendar invite at registration?", "It holds the slot against other meetings, which is a common reason registrants who meant to attend miss a webinar."],
+      ["Will attendees see the right time in their time zone?", "Yes. The invite stores one exact moment in time, and each calendar shows it in the viewer's own time zone."],
+      ["Can I add the join link to the invite?", "Yes. Paste it in the join link field and it goes in both the description and the location of the event."],
+    ],
+  },
+  "webinar-reminder-email-generator": {
+    name: "Webinar Reminder Email Generator",
+    title: "Free Webinar Reminder Email Generator: 5 Templates Filled In",
+    description: "Free tool: fill in your webinar details and get ready-to-send reminder emails: confirmation, 1 week, 1 day, 1 hour and no-show follow-up. Copy and paste. No sign-up.",
+    intro: "Pick the touch, fill in your webinar title, time, link and two points you'll cover, and copy the subject line and email. Five templates cover the moments that matter: confirmation, one week before, one day before, one hour before and the no-show follow-up.",
+    how: [
+      "Choose which message you need.",
+      "Fill in the webinar details once. The same details fill every template.",
+      "Copy the subject and body into your email tool and swap in its first-name merge tag.",
+    ],
+    faq: [
+      ["How many reminder emails should I send for a webinar?", "At least three: a confirmation with a calendar invite, a reminder the day before and the join link an hour before. Longer sequences add value-led touches in the weeks before the event."],
+      ["What should a webinar reminder email say?", "The title, the date and time with the time zone, the join link and one reason to attend live. Keep the hour-before email to the link and the start time."],
+      ["When should I send the no-show follow-up email?", "Within a day or two, while the topic is fresh, with the replay and one pointer to the most useful part."],
+      ["Should I include the join link in every reminder?", "Include it in the day-before and hour-before emails at least, and in the confirmation, so it is easy to find in any of them."],
+      ["Are these templates safe to send as they are?", "Edit them in your own voice and check that the details are right. Send only to people who registered or agreed to hear from you."],
+    ],
+  },
+  "webinar-time-zone-converter": {
+    name: "Webinar Time Zone Converter",
+    title: "Webinar Time Zone Converter: Find a Time That Works Worldwide",
+    description: "Free tool: pick your webinar start time and see it in 11 major cities, with a flag for which cities get a reasonable hour. Copy the list into your invite. No sign-up.",
+    intro: "Pick your webinar start time and see what time it is in Los Angeles, New York, São Paulo, London, Berlin, Lagos, Dubai, Mumbai, Singapore, Tokyo and Sydney. Each row is flagged green, yellow or red so you can see who gets a reasonable hour.",
+    how: [
+      "The tool reads your start time in your browser's time zone.",
+      "It converts it for each city with the browser's time zone database, including daylight saving for that date.",
+      "Green means 8am to 8pm, yellow is early or late, and red is the middle of the night.",
+    ],
+    faq: [
+      ["How do I choose a webinar time for a global audience?", "Convert your candidate times for the cities your registrants live in and pick the one that gives most of them a reasonable hour. If you can't, run two sessions or offer a replay for the others."],
+      ["Should I write the time zone in a webinar invite?", "Yes, in every message. A calendar invite handles it automatically, but emails and posts should say the zone, such as 11:00 AM ET."],
+      ["Does this handle daylight saving time?", "Yes. It uses your browser's time zone database for the exact date you pick."],
+      ["Which time zones should I check first?", "The ones your registrants come from. Look at the countries in your registration list and check those cities."],
+      ["Should I run the same webinar twice for different time zones?", "If your audience is spread across opposite sides of the world, two sessions usually beat one session that is at midnight for half of them."],
+    ],
+  },
+  "webinar-whatsapp-reminder-generator": {
+    name: "Webinar WhatsApp & SMS Reminder Generator",
+    title: "Free WhatsApp and SMS Webinar Reminder Generator",
+    description: "Free tool: get short WhatsApp and SMS webinar reminders for 1 day before, 1 hour before, start time and no-shows. Copy or open in WhatsApp. No sign-up.",
+    intro: "Fill in your webinar title, start time and links and get four short messages: one day before, one hour before, at start time and a no-show follow-up. Each shows its character count so you can keep texts to one message.",
+    how: [
+      "Fill in the webinar title, start time, join link and replay link.",
+      "Copy a message, or open it straight in WhatsApp.",
+      "Watch the character count: over 160 characters, an SMS may be split into several.",
+    ],
+    faq: [
+      ["How long should a webinar reminder text be?", "As short as possible: the title, the time and the link. A text under 160 characters is sent as a single SMS."],
+      ["When should I send a WhatsApp reminder for a webinar?", "One hour before the start is the most useful time, because it lands when people are about to join. A day-before message helps too."],
+      ["Can I message registrants on WhatsApp?", "Only if they agreed to receive WhatsApp or SMS messages from you. Ask for consent on the registration form."],
+      ["Should I send a no-show message by text?", "Yes, a short one with the replay link, if the person agreed to texts. Keep it friendly and brief."],
+      ["How many reminder texts is too many?", "Two or three per webinar is plenty: one day before, one hour before, and optionally one at the start."],
+    ],
+  },
   "webinar-title-generator": {
     name: "Webinar Title Generator",
     title: "Free Webinar Title Generator: 8 Strategic Title Ideas in Seconds",
@@ -554,8 +626,8 @@ export const COMPARE_INDEX = {
 };
 
 export const TOOLS_INDEX = {
-  title: "Free Webinar Tools: No-Show, ROI and Title Calculators",
-  description: "Free webinar tools from ShowUpAI: calculate no-show cost and webinar ROI, and generate webinar title ideas. No sign-up needed.",
+  title: "Free Webinar Tools: Calculators, Invites, Emails and Time Zones",
+  description: "Free webinar tools: no-show and ROI calculators, title, calendar invite, reminder email, WhatsApp and time zone tools. No sign-up needed.",
   sections: [
     { h: "Which tool to use when", p: "Use the title generator while you plan the webinar, because the title decides who registers and whether they still care on the day. Use the no-show calculator after a webinar, with your real registrant and attendee numbers, to see how many people you lost between sign-up and start time and what that gap is worth in pipeline. Use the ROI calculator when you need to defend the budget: it turns your costs, attendance and conversion rates into cost per attendee, customers won and return." },
     { h: "How to get more out of the numbers", p: "Run the no-show calculator for each of your last three webinars instead of one. A single event can be skewed by the topic or the time slot, while three events show your real baseline. Then change one thing at a time, such as adding a reminder the morning of the event or a calendar invite at registration, and run the calculator again to see whether the show-up rate moved." },

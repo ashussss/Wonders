@@ -1684,6 +1684,8 @@ SEO_PAGES = [
     "/compare/webinarjam", "/compare/on24",
     "/compare/gotowebinar", "/compare/activecampaign", "/compare/buffer",
     "/tools/webinar-no-show-calculator", "/tools/webinar-roi-calculator", "/tools/webinar-title-generator",
+    "/tools/webinar-calendar-invite-generator", "/tools/webinar-reminder-email-generator",
+    "/tools/webinar-time-zone-converter", "/tools/webinar-whatsapp-reminder-generator",
     "/use-cases", "/integrations",
     "/use-cases/webinar-reminders-for-coaches", "/use-cases/webinar-reminders-for-course-creators",
     "/use-cases/webinar-reminders-for-saas", "/use-cases/webinar-reminders-for-b2b-marketing-teams",
