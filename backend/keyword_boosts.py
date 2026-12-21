@@ -12,6 +12,7 @@ Write sections without statistics: anything with "%" must carry a source link (s
 """
 
 import logging
+import re
 
 from database import db
 import pseo
@@ -401,6 +402,28 @@ RELATED_COMPARISONS = [
 ]
 _RELATED_MARK = "**Related comparisons:**"
 
+# Older drafts invented first-person "case studies" (numbers, clients, "author's notes"). We have no such results, so the
+# whole section goes. Only "Real-world case study" headings are matched; a heading that says "example" is labelled
+# example arithmetic and stays. An H2 section runs to the next H2 (its H3s go with it).
+_INVENTED_CASE_STUDY = re.compile(r"^##\s*(?:\d+\.\s*)?real[- ]world case study\b(?!.*\bexample\b)", re.I)
+
+
+def strip_invented_case_studies(content: str) -> str:
+    content = content or ""
+    if "case study" not in content.lower():
+        return content
+    out, skipping, removed, in_code = [], False, False, False
+    for line in content.split("\n"):
+        if line.lstrip().startswith("```"):
+            in_code = not in_code
+        if not in_code and line.startswith("## "):
+            skipping = bool(_INVENTED_CASE_STUDY.match(line))
+        if skipping:
+            removed = True
+        else:
+            out.append(line)
+    return "\n".join(out).rstrip() + "\n" if removed else content
+
 
 def _is_comparison(slug: str) -> bool:
     return slug.endswith("-alternatives") or "-vs-" in slug
@@ -458,7 +481,7 @@ def cleanup_changes(post: dict) -> dict:
     if slug in DUPLICATE_REDIRECTS:
         return changes
     content = post.get("content") or ""
-    new = blog_refresh.retarget_links(content, DUPLICATE_REDIRECTS)
+    new = strip_invented_case_studies(blog_refresh.retarget_links(content, DUPLICATE_REDIRECTS))
     if not pseo.index_status(post):
         new = add_related_comparisons(link_near_page1(new, slug), slug)
     if new != content:

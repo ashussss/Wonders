@@ -104,3 +104,19 @@ def test_cleanup_title_fix_and_links_are_idempotent():
                               "content": "Crowdcast is fine."})
     assert "crowdcast-alternatives)" not in own.get("content", "").split("**Related")[0]
     assert kb.cleanup_changes({"slug": "leveraging-webinar-polls-for-seo", "title": "t", "content": "Hopin."}) == {}
+
+
+def test_invented_case_studies_are_removed_and_examples_kept():
+    body = ("## Intro\nText.\n\n## 6. Real-world case study (anonymous SaaS)\nIn Q1 we got 420 registrants.\n\n"
+            "### Result\n2,800 views.\n\n## Real-world case study (example arithmetic)\n400 x 40% = 160.\n\n"
+            "## 8. Final recommendation\nPick one.\n")
+    out = kb.strip_invented_case_studies(body)
+    assert "420 registrants" not in out and "2,800 views" not in out and "anonymous SaaS" not in out
+    assert "## Intro" in out and "400 x 40% = 160" in out and "## 8. Final recommendation" in out
+    assert kb.strip_invented_case_studies(out) == out
+    plain = "## A\nNo case here."
+    assert kb.strip_invented_case_studies(plain) == plain
+    p = {"slug": "linkedin-live-vs-webinar", "keyword": "k", "title": "t",
+         "content": "## 7. Real-world case study (anonymous B2B SaaS)\nInvented.\n\n## Next\nKeep."}
+    ch = kb.cleanup_changes(p)
+    assert "Invented" not in ch["content"] and "## Next" in ch["content"]
