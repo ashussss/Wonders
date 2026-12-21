@@ -31,6 +31,7 @@ import NotFound from "@/pages/NotFound";
 import Contacts from "@/pages/Contacts";
 import Register from "@/pages/Register";
 import Blog from "@/pages/Blog";
+import { UseCaseIndex, UseCasePage, PlatformIndex, PlatformPage } from "@/pages/Landings";
 import Compare, { CompareIndex, ToolPage, ToolsIndex, Guide, EmbedTool, BestList } from "@/pages/Compare";
 import About from "@/pages/About";
 import Privacy from "@/pages/Privacy";
@@ -77,6 +78,10 @@ export default function App() {
               <Route path="/tools" element={<ToolsIndex />} />
               <Route path="/tools/:tool" element={<ToolPage />} />
               <Route path="/webinar-attendance" element={<Guide />} />
+              <Route path="/use-cases" element={<UseCaseIndex />} />
+              <Route path="/use-cases/:slug" element={<UseCasePage />} />
+              <Route path="/integrations" element={<PlatformIndex />} />
+              <Route path="/integrations/:slug" element={<PlatformPage />} />
               <Route path="/best-webinar-reminder-software" element={<BestList />} />
               <Route path="/embed/:tool" element={<EmbedTool />} />
 

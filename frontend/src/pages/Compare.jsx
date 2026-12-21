@@ -6,6 +6,7 @@ import { Zap, ArrowRight, Copy, Check } from "@/components/Icons";
 import { parseMarkdown, splitInline, headingId } from "@/lib/markdown";
 import { api } from "@/lib/api";
 import ReminderKit from "@/components/ReminderKit";
+import { USE_CASES, PLATFORMS } from "@/lib/seoLandings";
 import {
   SITE, COMPARE, COMPARE_ROWS, SHOWUP, compareFaq, TOOLS, titleIdeasDetailed, GUIDE, BENCHMARKS, COMPARE_INDEX, TOOLS_INDEX,
   buildPlan, planToIcs, planToText, pageTitle, BEST,
@@ -18,7 +19,7 @@ function setMeta(name, content, attr = "name") {
   el.setAttribute("content", content);
 }
 
-function usePageMeta(title, description, path) {
+export function usePageMeta(title, description, path) {
   useEffect(() => {
     if (!title) return;
     document.title = title;
@@ -33,7 +34,30 @@ function usePageMeta(title, description, path) {
   }, [title, description, path]);
 }
 
-function Shell({ children }) {
+// Footer link block (use cases, platforms, tools, comparisons) shown on every public page: one crawlable path to every SEO page.
+export function SeoFooterLinks() {
+  const groups = [
+    ["Use cases", Object.entries(USE_CASES).map(([k, v]) => [`/use-cases/${k}`, v.name]), ["/use-cases", "All use cases"]],
+    ["Platforms", Object.entries(PLATFORMS).map(([k, v]) => [`/integrations/${k}`, v.name]), ["/integrations", "All platforms"]],
+    ["Free tools", Object.entries(TOOLS).map(([k, v]) => [`/tools/${k}`, v.name]), ["/tools", "All free tools"]],
+    ["Compare", Object.entries(COMPARE).map(([k, v]) => [`/compare/${k}`, `vs ${v.name}`]), ["/compare", "All comparisons"]],
+  ];
+  return (
+    <nav aria-label="Site links" className="max-w-6xl mx-auto grid grid-cols-2 md:grid-cols-4 gap-6 text-left">
+      {groups.map(([h, links, all]) => (
+        <div key={h}>
+          <div className="text-xs font-bold uppercase tracking-widest text-orange-500 mb-3">{h}</div>
+          <ul className="space-y-1.5">
+            {links.map(([to, label]) => <li key={to}><Link to={to} className="hover:text-white">{label}</Link></li>)}
+            <li><Link to={all[0]} className="text-orange-400 hover:text-orange-300">{all[1]}</Link></li>
+          </ul>
+        </div>
+      ))}
+    </nav>
+  );
+}
+
+export function Shell({ children }) {
   return (
     <div className="min-h-screen text-white" style={{ background: "#05050F" }}>
       <nav className="border-b border-white/10 px-4 sm:px-6 py-4 flex items-center justify-between gap-3">
@@ -43,18 +67,23 @@ function Shell({ children }) {
         </Link>
         <div className="flex items-center gap-4 text-sm text-gray-400">
           <Link to="/webinar-attendance" className="hidden sm:inline hover:text-white">Guide</Link>
+          <Link to="/use-cases" className="hidden sm:inline hover:text-white">Use cases</Link>
           <Link to="/tools" className="hover:text-white">Free tools</Link>
           <Link to="/compare" className="hidden sm:inline hover:text-white">Compare</Link>
           <Link to="/register" className="bg-orange-600 hover:bg-orange-500 text-white font-bold px-4 py-2 rounded-lg">Start free</Link>
         </div>
       </nav>
       <main className="max-w-4xl mx-auto px-4 sm:px-6 py-12">{children}</main>
-      <footer className="border-t border-white/10 py-8 px-4 text-center text-gray-500 text-sm space-x-4">
-        <Link to="/" className="text-orange-500">showupai.live</Link>
-        <Link to="/webinar-attendance">Webinar attendance guide</Link>
-        <Link to="/tools">Free tools</Link>
-        <Link to="/compare">Comparisons</Link>
-        <Link to="/blog">Blog</Link>
+      <footer className="border-t border-white/10 py-8 px-4 text-gray-500 text-sm">
+        <SeoFooterLinks />
+        <div className="text-center space-x-4 mt-8">
+          <Link to="/" className="text-orange-500">showupai.live</Link>
+          <Link to="/webinar-attendance">Webinar attendance guide</Link>
+          <Link to="/blog">Blog</Link>
+          <Link to="/about">About</Link>
+          <Link to="/privacy">Privacy</Link>
+          <Link to="/terms">Terms</Link>
+        </div>
       </footer>
     </div>
   );
@@ -88,7 +117,7 @@ function Markdown({ md }) {
   });
 }
 
-function Faq({ items }) {
+export function Faq({ items }) {
   return (
     <section className="mt-12">
       <h2 className="text-white text-2xl font-bold mb-6">Frequently asked questions</h2>
@@ -99,7 +128,7 @@ function Faq({ items }) {
   );
 }
 
-function Cta() {
+export function Cta() {
   return (
     <div className="rounded-2xl p-8 text-center border border-orange-500/30 mt-12" style={{ background: "rgba(234,88,12,0.06)" }}>
       <h2 className="text-white text-2xl font-bold mb-3">Get more registrants to show up</h2>
@@ -137,6 +166,12 @@ export default function Compare() {
         <div className="rounded-2xl p-5 border border-white/10"><h3 className="text-white font-bold mb-2">Choose {c.name} if</h3><p className="text-gray-400">{c.chooseThem}</p></div>
         <div className="rounded-2xl p-5 border border-orange-500/30"><h3 className="text-white font-bold mb-2">Choose ShowUpAI if</h3><p className="text-gray-400">{c.chooseUs}</p></div>
       </div>
+      {c.betterAt && c.betterAt.length > 0 && (
+        <>
+          <h2 className="text-white text-2xl font-bold mt-10 mb-3">What {c.name} does better than ShowUpAI</h2>
+          <ul className="list-disc pl-6 space-y-2 text-gray-300">{c.betterAt.map((b) => <li key={b}>{b}</li>)}</ul>
+        </>
+      )}
       <h2 className="text-white text-2xl font-bold mt-10 mb-3">Using {c.name} and ShowUpAI together</h2>
       <p className="text-gray-300">{c.together}</p>
       <ReminderKit source={`compare-${key}`} placement="compare" competitor={c.name} />
@@ -186,7 +221,7 @@ export function BestList() {
       <p className="text-sm text-gray-500 mb-6">Updated {BEST.updated}</p>
       <p className="text-lg text-gray-300 mb-4 border-l-4 border-orange-600 pl-4"><strong className="text-white">Short answer:</strong> {BEST.answer}</p>
       <p className="text-sm text-gray-400 italic mb-8">{BEST.disclosure}</p>
-      <h2 className="text-white text-2xl font-bold mb-3">The 9 tools at a glance</h2>
+      <h2 className="text-white text-2xl font-bold mb-3">The {entries.length} tools at a glance</h2>
       <div className="overflow-x-auto mb-10"><table className="w-full text-sm text-left text-gray-300">
         <thead><tr className="border-b border-white/10"><th className="py-2 pr-3">Tool</th><th className="py-2 pr-3">Type</th><th className="py-2 pr-3">Reminder channels</th><th className="py-2">Who writes reminders</th></tr></thead>
         <tbody>{entries.map(([name, kind, rows]) => (
