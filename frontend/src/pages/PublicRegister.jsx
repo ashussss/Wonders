@@ -62,6 +62,7 @@ export default function PublicRegister() {
   const inputStyle = { border: `1px solid ${C.line}`, background: C.field, color: C.fg };
   const label = "block text-xs font-semibold uppercase tracking-wider mb-1";
   const hasPhone = !!form.phone.trim();
+  const shareUrl = typeof window !== "undefined" ? `${window.location.origin}/r/${wid}` : "";
 
   return (
     <div className="min-h-screen flex items-center justify-center p-4 sm:p-6" style={{ background: C.page, fontFamily: font }}>
@@ -81,6 +82,21 @@ export default function PublicRegister() {
               <CheckCircle2 size={44} className="mx-auto mb-3" style={{ color: C.accent }} />
               <h2 className="text-xl font-bold mb-1" style={{ fontFamily: font || "Outfit", color: C.fg }}>You&apos;re in.</h2>
               <p className="text-sm" style={{ color: C.muted }}>Check your inbox: your confirmation and calendar invite are on the way.</p>
+              <div data-testid="pr-share" className="mt-5 text-sm" style={{ color: C.muted }}>
+                <div className="mb-2">Know someone who'd like this? Share it.</div>
+                <div className="flex flex-wrap justify-center gap-2">
+                  {[
+                    ["WhatsApp", `https://wa.me/?text=${encodeURIComponent(`${info?.title || "Free live session"}: ${shareUrl}`)}`],
+                    ["LinkedIn", `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(shareUrl)}`],
+                    ["Email", `mailto:?subject=${encodeURIComponent(info?.title || "Free live session")}&body=${encodeURIComponent(shareUrl)}`],
+                  ].map(([name, href]) => (
+                    <a key={name} href={href} target="_blank" rel="noopener noreferrer" className="px-3 py-1.5 rounded-md text-xs font-semibold no-underline"
+                      style={{ border: `1px solid ${C.line}`, color: C.fg }}>{name}</a>
+                  ))}
+                  <button type="button" className="px-3 py-1.5 rounded-md text-xs font-semibold" style={{ border: `1px solid ${C.line}`, color: C.fg }}
+                    onClick={() => { try { navigator.clipboard.writeText(shareUrl); } catch (e2) { /* clipboard blocked */ } }}>Copy link</button>
+                </div>
+              </div>
               {nextUrl && (
                 <a href={nextUrl} data-testid="pr-next" className="inline-block mt-5 px-5 py-2.5 rounded-md font-semibold"
                   style={{ background: btn, color: btnText }}>
