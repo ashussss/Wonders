@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { api, fmtDate } from "@/lib/api";
 import { Check, Loader2 } from "@/components/Icons";
+import { trackBeginCheckout, trackPurchase } from "@/lib/track";
 
 /**
  * Billing — PayPal subscriptions.
@@ -54,7 +55,7 @@ export default function Billing() {
         // PayPal can take a few seconds to mark a new subscription ACTIVE.
         for (let i = 0; i < 5; i++) {
           const { data: d } = await api.post("/billing/confirm", { subscription_id: subId });
-          if (d.status === "ACTIVE") { setNotice("Payment received. Your plan is active."); break; }
+          if (d.status === "ACTIVE") { trackPurchase(d.plan, subId); setNotice("Payment received. Your plan is active."); break; }
           if (i === 4) setNotice("PayPal is still processing your payment. This page will update in a minute.");
           await new Promise((r) => setTimeout(r, 3000));
         }
@@ -71,6 +72,7 @@ export default function Billing() {
     setBusy(plan); setError("");
     try {
       const { data: d } = await api.post("/billing/subscribe", { plan });
+      trackBeginCheckout(plan);
       window.location.href = d.approve_url;
     } catch (e) {
       setError(e?.response?.data?.detail || "Could not start checkout.");

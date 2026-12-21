@@ -11,10 +11,10 @@ import re
 import uuid
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Body, HTTPException, Request
+from fastapi import APIRouter, Body, Depends, HTTPException, Request
 
 import lead_kit
-from auth_utils import now_iso
+from auth_utils import get_user, now_iso
 from database import db
 from routes_webinars import limiter as _web_limiter
 
@@ -114,3 +114,59 @@ async def reminder_kit(request: Request, payload: dict = Body(default={})):
     if emailing:
         asyncio.create_task(_email_kit(kit_id, email, name, title, when, items))
     return {"ok": True, "items": items, "emailed": emailing}
+
+
+# ── Free done-for-you setup requests (homepage "We'll set up your next webinar") ──
+# Saved to setup_requests + the subscriber list. If LEADS_NOTIFY_EMAIL is set on Render,
+# each request is also emailed there through the platform's system sender.
+NOTIFY_EMAIL = os.environ.get("LEADS_NOTIFY_EMAIL", "").strip()
+
+
+async def _notify_setup_request(doc: dict) -> None:
+    if not NOTIFY_EMAIL:
+        return
+    try:
+        import html as _html
+        from password_reset import _system_email_settings
+        from senders import build_email_html, send_email
+        settings = await _system_email_settings()
+        if not settings:
+            return
+        rows = "".join(f"<b>{k}</b>: {_html.escape(str(doc.get(k) or '-'))}<br>"
+                       for k in ("name", "email", "webinar", "when", "note", "page"))
+        subject = f"New free setup request: {doc['name']}"
+        await send_email(settings, NOTIFY_EMAIL, subject, build_email_html(rows, subject=subject))
+    except Exception as ex:
+        logger.warning(f"setup request notify failed: {ex}")
+
+
+@router.post("/leads/setup-request")
+@_web_limiter.limit("4/minute")
+async def setup_request(request: Request, payload: dict = Body(default={})):
+    """Body: {name, email, webinar (link or title), when?, note?, page?, website? (honeypot)}."""
+    if payload.get("website"):
+        return {"ok": True}
+    email = str(payload.get("email", "")).strip().lower()
+    name = lead_kit.clean(payload.get("name"), 80)
+    webinar = lead_kit.clean(payload.get("webinar"), 300)
+    if not _EMAIL_RE.match(email):
+        raise HTTPException(400, "Please enter a valid email")
+    if not name:
+        raise HTTPException(400, "Please enter your name")
+    if len(webinar) < 3:
+        raise HTTPException(400, "Please add your webinar's link or title")
+    doc = {"id": str(uuid.uuid4()), "name": name, "email": email, "webinar": webinar,
+           "when": lead_kit.clean(payload.get("when"), 60), "note": lead_kit.clean(payload.get("note"), 500),
+           "page": lead_kit.clean(payload.get("page"), 120), "status": "new", "created_at": now_iso()}
+    await db.setup_requests.insert_one(dict(doc))
+    await save_subscriber(email, name, doc["page"], "setup-request")
+    asyncio.create_task(_notify_setup_request(doc))
+    return {"ok": True}
+
+
+@router.get("/leads/setup-requests")
+async def list_setup_requests(user=Depends(get_user)):
+    """Admins only: newest 200 free-setup requests."""
+    if user.get("role") not in ("admin", "superadmin"):
+        raise HTTPException(403, "Admins only")
+    return await db.setup_requests.find({}, {"_id": 0}).sort("created_at", -1).to_list(200)

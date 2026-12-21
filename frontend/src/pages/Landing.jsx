@@ -5,6 +5,7 @@ import { Zap, ArrowRight, Check, ChevronDown, Menu, X, TrendingUp, Users, Clock,
 import StarField from "@/components/StarField";
 import CinematicBackground from "@/components/CinematicBackground";
 import { DemoPlayer } from "@/components/DemoVideo";
+import FreeSetupForm from "@/components/FreeSetupForm";
 import { FreeToolsSection, MENU_TOOLS, MENU_COMPARE, SeoFooterLinks } from "@/pages/Compare";
 
 // ── Design tokens ──────────────────────────────────────────
@@ -249,6 +250,9 @@ export default function Landing() {
               Watch the 74-sec demo <ChevronDown size={16} />
             </a>
           </motion.div>
+          <a href="#free-setup" data-testid="hero-free-setup" className="inline-block mt-4 text-sm text-gray-400 hover:text-orange-400 transition-colors">
+            Short on time? We'll set up your next webinar for you, free →
+          </a>
         </div>
 
         {/* Demo video: right of the copy on desktop, between CTAs and stats on mobile */}
@@ -404,6 +408,11 @@ export default function Landing() {
             <h2 className="text-4xl sm:text-5xl font-bold text-white mb-3" style={{ fontFamily: "Outfit" }}>Simple. No surprises.</h2>
             <p className="text-gray-300">Pay with PayPal or card. Cancel anytime. Or try any plan free for 14 days, no card required.</p>
           </motion.div>
+          <div data-testid="founding-offer" className="max-w-3xl mx-auto mb-10 rounded-xl px-5 py-4 text-center text-sm text-gray-200"
+            style={{ background: "rgba(234,88,12,0.08)", border: "1px solid rgba(234,88,12,0.35)" }}>
+            <span className="font-bold text-orange-400 uppercase tracking-wider text-xs mr-2">Founding customers</span>
+            Our first 50 paying accounts get a free done-for-you setup and today's price locked for life.
+          </div>
           <div className="grid md:grid-cols-3 gap-5 items-start">
             {PLANS.map((plan, i) => (
               <motion.div key={plan.name}
@@ -446,6 +455,16 @@ export default function Landing() {
         </div>
       </section>
 
+      {/* ── FREE SETUP ── */}
+      <section id="free-setup" className="py-20 px-6 border-t border-white/[0.04]">
+        <div className="max-w-2xl mx-auto text-center">
+          <div className="text-[10px] font-bold uppercase tracking-[0.3em] text-orange-500 mb-4">Free setup</div>
+          <h2 className="text-3xl sm:text-4xl font-bold text-white mb-3" style={{ fontFamily: "Outfit" }}>Got a webinar coming up? We'll set it up for you.</h2>
+          <p className="text-gray-300 mb-8">Send us the link. We build the full reminder sequence in your brand, and you approve every message before anything goes out. Free, no card.</p>
+          <FreeSetupForm page="home" />
+        </div>
+      </section>
+
       {/* ── ABOUT ── */}
       <section id="about" className="py-24 px-6 border-t border-white/[0.04]">
         <div className="max-w-4xl mx-auto text-center">
@@ -474,7 +493,7 @@ export default function Landing() {
               deserves a full room.
             </span>
           </h2>
-          <p className="text-gray-400 text-xl mb-10">Join 100+ webinar hosts already using ShowUpAI. 14-day free trial, no card required.</p>
+          <p className="text-gray-400 text-xl mb-10">Set up your first reminder sequence in minutes. 14-day free trial, no card required.</p>
           <Link to="/register"
             className="inline-flex items-center gap-2 bg-orange-600 hover:bg-orange-500 text-white font-semibold px-10 py-5 rounded-xl text-lg transition-all shadow-[0_0_60px_rgba(234,88,12,0.5)] hover:shadow-[0_0_80px_rgba(234,88,12,0.7)]">
             Get started free <ArrowRight size={20} />

@@ -24,6 +24,7 @@ import attendance
 import social
 import pseo
 import seo_autopilot
+import trial_emails
 # Growth Engine — isolated module, own queue + collections + /api/growth routes
 from growth_engine.routes import router as growth_router
 from billing import router as billing_router
@@ -67,6 +68,9 @@ async def lifespan(_app: FastAPI):
     # Webinar copy cut off by a restart or deploy: write it again (1 min after boot)
     scheduler.add_job(resume_stuck_generations, "date", id="webinar-copy-resume", replace_existing=True,
                       run_date=datetime.now(timezone.utc) + timedelta(minutes=1))
+    # Trial lifecycle emails (welcome, nudge, trial ending/ended), every 30 minutes
+    scheduler.add_job(trial_emails.run, "interval", minutes=30, id="trial-emails", replace_existing=True,
+                      coalesce=True, next_run_time=datetime.now(timezone.utc) + timedelta(minutes=3))
     # Growth Engine: own daily draft job + own dispatch tick (approval-gated)
     growth_scheduler.register()
     scheduler.start()
@@ -108,6 +112,7 @@ app.include_router(zernio_router)
 app.include_router(leads_router)
 app.include_router(clients_router)
 app.include_router(connect_router)
+app.include_router(trial_emails.router)
 
 
 @app.get("/api/")

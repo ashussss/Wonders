@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { Check, Loader2, Zap } from "@/components/Icons";
+import { trackBeginCheckout, trackSignUp } from "@/lib/track";
 
 /**
  * One-step checkout from the pricing page.
@@ -38,7 +39,9 @@ export default function Checkout() {
       } else {
         ({ data } = await api.post("/billing/checkout", { plan, email, password }));
         setSession(data.token, data.user);
+        if (data.created) trackSignUp("checkout");
       }
+      trackBeginCheckout(plan);
       window.location.href = data.approve_url;
     } catch (err) {
       setError(err?.response?.data?.detail || "Something went wrong. Please try again.");

@@ -6,6 +6,7 @@ import { useAuth } from "@/lib/auth";
 import { toast } from "sonner";
 import StarField from "@/components/StarField";
 import GoogleSignIn from "@/components/GoogleSignIn";
+import { trackSignUp } from "@/lib/track";
 
 const PERKS = [
   "8 AI-written touches per webinar",
@@ -26,7 +27,7 @@ export default function Register() {
   const submit = async (e) => {
     e.preventDefault();
     setBusy(true);
-    try { await register(name, email, pw); nav("/app"); }
+    try { await register(name, email, pw); trackSignUp("email"); nav("/app"); }
     catch (err) { toast.error(err?.response?.data?.detail || "Sign-up failed"); }
     finally { setBusy(false); }
   };

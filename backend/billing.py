@@ -373,7 +373,7 @@ async def checkout(request: Request, payload: Dict[str, Any] = Body(...)):
         name = (payload.get("name") or "").strip() or email.split("@")[0]
         user = await create_user(email, name, password)
     started = await start_subscription(user, plan)
-    return {**started, "token": make_token(user["id"]),
+    return {**started, "created": not existing, "token": make_token(user["id"]),
             "user": {"id": user["id"], "email": user["email"], "name": user.get("name", ""),
                      "role": user.get("role", "user")}}
 
