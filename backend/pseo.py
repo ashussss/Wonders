@@ -1675,13 +1675,26 @@ async def seed_content_posts() -> int:
     return added
 
 
-# Static SEO pages prerendered by frontend/scripts/prerender-blog.mjs from frontend/src/lib/seoPages.js.
-# Keep in step with COMPARE and TOOLS there (tests/test_seo_pages_sitemap.py checks it).
+# Static SEO pages prerendered by frontend/scripts/prerender-blog.mjs from frontend/src/lib/seoPages.js
+# (COMPARE, TOOLS) and frontend/src/lib/seoLandings.js (USE_CASES, PLATFORMS).
+# Keep in step with them (tests/test_seo_pages_sitemap.py checks it).
 SEO_PAGES = [
     "/webinar-attendance", "/compare", "/tools", "/best-webinar-reminder-software",
-    "/compare/zoom", "/compare/demio", "/compare/livestorm", "/compare/webinarjam", "/compare/on24",
+    "/compare/zoom", "/compare/demio", "/compare/livestorm", "/compare/hopin", "/compare/airmeet",
+    "/compare/webinarjam", "/compare/on24",
     "/compare/gotowebinar", "/compare/activecampaign", "/compare/buffer",
     "/tools/webinar-no-show-calculator", "/tools/webinar-roi-calculator", "/tools/webinar-title-generator",
+    "/use-cases", "/integrations",
+    "/use-cases/webinar-reminders-for-coaches", "/use-cases/webinar-reminders-for-course-creators",
+    "/use-cases/webinar-reminders-for-saas", "/use-cases/webinar-reminders-for-b2b-marketing-teams",
+    "/use-cases/webinar-reminders-for-agencies", "/use-cases/webinar-reminders-for-schools",
+    "/use-cases/webinar-reminders-for-universities", "/use-cases/webinar-reminders-for-online-communities",
+    "/use-cases/webinar-reminders-for-nonprofits", "/use-cases/webinar-reminders-for-financial-advisors",
+    "/use-cases/webinar-reminders-for-real-estate", "/use-cases/webinar-reminders-for-recruiting",
+    "/use-cases/webinar-reminders-for-associations", "/use-cases/webinar-reminders-for-consultants",
+    "/use-cases/webinar-reminders-for-virtual-summits",
+    "/integrations/zoom-webinar-reminders", "/integrations/microsoft-teams-webinar-reminders",
+    "/integrations/luma-event-reminders", "/integrations/circle-event-reminders",
 ]
 
 
