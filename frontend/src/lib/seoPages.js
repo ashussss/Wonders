@@ -117,6 +117,72 @@ export const COMPARE = {
       ["Does ShowUpAI work with Livestorm?", "Yes. Any platform with a join link works, including Livestorm."],
     ],
   },
+  hopin: {
+    name: "Hopin",
+    kind: "virtual events platform (now part of RingCentral)",
+    title: "ShowUpAI vs Hopin: Hopin Alternatives for Webinar Attendance",
+    description: "Hopin sold its events platform to RingCentral in 2023. If you're looking for a Hopin alternative or just better webinar attendance, here's how ShowUpAI fits.",
+    intro: "Hopin was a virtual and hybrid events platform for conferences, summits and webinars. It sold its events technology to RingCentral in 2023, and that product continues as RingCentral Events. Teams that used Hopin often ask what to use now, and whether their registrants will actually show up.",
+    them: {
+      what: "Virtual and hybrid events platform (now RingCentral Events)",
+      hosting: "Yes",
+      sequence: "Event emails you configure",
+      copy: "You write them",
+      channels: "Email",
+      approval: "Not applicable: you set the emails up yourself",
+      noshow: "Follow-up emails and on-demand content",
+      analytics: "Event and attendee analytics",
+      price: "See RingCentral Events' pricing page",
+    },
+    chooseThem: "you run large virtual or hybrid conferences with multiple stages, sponsor booths and networking, and want one platform for the whole event.",
+    chooseUs: "you already host on another platform, or you're moving away from Hopin, and you want the registrants you collect to turn up, with reminders on more than email.",
+    together: "ShowUpAI doesn't replace a hosting platform. Pick the host that suits your event (RingCentral Events, Zoom, Teams, Airmeet, Livestorm or another) and run ShowUpAI's reminder sequence around it using the event's join link.",
+    betterAt: [
+      "Multi-stage virtual and hybrid conferences with sponsor booths and networking, which ShowUpAI doesn't do at all.",
+      "A single place for registration, the live event and on-demand content.",
+      "Enterprise event programmes that need integrations and analytics at the event level.",
+    ],
+    faq: [
+      ["What happened to Hopin?", "Hopin sold its events platform to RingCentral in August 2023, and the product continues as RingCentral Events. Hopin's streaming products were kept separately. Check RingCentral's site for current plans."],
+      ["What is the best Hopin alternative?", "It depends on the event. For large multi-stage conferences look at Airmeet, RingCentral Events or ON24. For webinars, Zoom, Livestorm or Demio. ShowUpAI isn't a host, so it's an add-on for attendance, not a replacement."],
+      ["Can I use ShowUpAI with a Hopin event?", "ShowUpAI recognises Hopin links, and works with any event that has a join link. Check that your current Hopin-era event still runs on a supported platform."],
+      ["Does ShowUpAI replace Hopin?", "No. ShowUpAI doesn't host events, run stages or handle sponsors. It writes and sends the reminders that get registrants to the host platform."],
+      ["Will reminders help a big virtual conference?", "Yes, with per-session reminders and a daily agenda, since attendees pick sessions rather than the whole event."],
+    ],
+  },
+  airmeet: {
+    name: "Airmeet",
+    kind: "virtual and hybrid events platform",
+    title: "ShowUpAI vs Airmeet: Event Platform vs Attendance Engine",
+    description: "Airmeet hosts virtual and hybrid events and sends a reminder one hour before. ShowUpAI adds a multi-channel warm-up and reminder sequence on top. Compared.",
+    intro: "Airmeet is a platform for virtual, hybrid and in-person events: webinars, conferences, town halls and community events. It handles registration, the live experience, networking and analytics, and can email participants from the event dashboard.",
+    them: {
+      what: "Virtual, hybrid and in-person events platform",
+      hosting: "Yes",
+      sequence: "Default reminder one hour before, plus emails you send",
+      copy: "You write them (editor provided)",
+      channels: "Email (others through integrations)",
+      approval: "Not applicable: you send them yourself",
+      noshow: "Follow-up emails to participants",
+      analytics: "Event and engagement analytics",
+      price: "See Airmeet's pricing page",
+    },
+    chooseThem: "you run multi-session virtual or hybrid events with networking and want the host, the registration and the event analytics in one place.",
+    chooseUs: "you already host on Airmeet or elsewhere and your registrants need a longer, value-led warm-up and reminders on LinkedIn, WhatsApp or social, written for you.",
+    together: "Host the event on Airmeet and point ShowUpAI at the event link. Airmeet sends its own emails; ShowUpAI covers the warm-up and the other channels.",
+    betterAt: [
+      "Hosting multi-session events with networking, lounges and sponsor booths.",
+      "A built-in email editor for event emails sent from the event dashboard.",
+      "Running hybrid and in-person events alongside virtual ones.",
+    ],
+    faq: [
+      ["Does Airmeet send reminder emails?", "According to Airmeet's help centre, an email goes out one hour before the event to everyone on the participant list, and organizers can also send confirmation and reminder emails manually from the People tab."],
+      ["Does Airmeet send WhatsApp or SMS reminders?", "Airmeet's reminder help page describes email. Other channels would come through integrations, so check their current documentation."],
+      ["Can ShowUpAI work with Airmeet?", "Yes. ShowUpAI recognises Airmeet event links and runs its sequence around the event."],
+      ["Is ShowUpAI an Airmeet alternative?", "Only for the reminder part. If you want to stop using Airmeet for hosting, you'd need another host such as Zoom, Teams or Livestorm."],
+      ["How do I get more Airmeet registrants to attend?", "Add a calendar invite on registration, a warm-up before the event, a reminder the day before and the join link by text an hour before."],
+    ],
+  },
   webinarjam: {
     name: "WebinarJam",
     kind: "webinar platform",
@@ -238,6 +304,41 @@ export const COMPARE = {
     ],
   },
 };
+
+
+// ── "What they do better" + extra FAQs, per competitor. Merged into COMPARE below so every page has both. ──────
+const BETTER_AT = {
+  zoom: ["Hosting: a stable live room, breakouts, polls, Q&A and recordings in one product most people already know.", "Familiarity: attendees already have Zoom installed.", "Registration and basic reminder emails are built in, with no second tool to connect."],
+  demio: ["A clean, browser-based live room that attendees join without installing anything.", "Hosting, registration pages, replays and email reminders in one product.", "Automated and series webinars for marketing teams."],
+  livestorm: ["An all-in-one, browser-based event platform: registration, live room, recordings and analytics.", "CRM and marketing integrations built into the product.", "Webinar and demo programmes that need event-level analytics."],
+  webinarjam: ["Selling during the webinar: offers, replays and registration pages in the same product.", "Built-in email and SMS reminders for hosts who sell from the session.", "One subscription for a course creator's hosting needs."],
+  on24: ["Enterprise-grade engagement analytics and integrations with marketing automation.", "Large programmes with many events and teams.", "A broad digital events and content experience beyond a single webinar."],
+  gotowebinar: ["A dependable, long-established host with classic webinar features.", "Registration, reminders, polls and recordings in one product.", "Familiar for audiences who already use GoTo products."],
+  activecampaign: ["A full CRM and automation engine for every other part of your marketing.", "Deep segmentation and custom automation once you've built it.", "Newsletters and sales follow-up in the same place as your contacts."],
+  buffer: ["Everyday social scheduling across many networks.", "A simple, reliable content calendar for non-webinar posts.", "Light analytics on post performance."],
+};
+const EXTRA_FAQ = {
+  demio: [
+    ["Does Demio send reminders by SMS or WhatsApp?", "Demio's built-in reminders are email. Other channels would need integrations, so check Demio's current help pages."],
+    ["Can ShowUpAI work alongside Demio?", "Yes. Add the Demio event link, and ShowUpAI runs the warm-up and reminders around it."],
+    ["What happens to Demio no-shows?", "Demio can send follow-up emails. ShowUpAI adds a separate no-show message with the replay and one next step, if you import the attendee list."],
+  ],
+  livestorm: [
+    ["Does Livestorm send reminder emails?", "Yes, Livestorm sends customisable reminder emails to registrants. Check its settings for the timings available on your plan."],
+    ["Can ShowUpAI replace Livestorm's emails?", "It doesn't need to. Keep Livestorm's emails, and use ShowUpAI for the warm-up and the other channels."],
+    ["Is Livestorm better for all-in-one events?", "Yes. If you want one product for hosting, registration, recordings and CRM integrations, Livestorm covers more than ShowUpAI does."],
+  ],
+  zoom: [
+    ["Does Zoom send webinar reminders?", "Yes, Zoom sends confirmation and reminder emails to registrants. See our guide to Zoom webinar reminders for what to add."],
+    ["Does ShowUpAI work with Zoom Meetings as well as Webinars?", "Yes. Any Zoom join link works."],
+    ["Will ShowUpAI and Zoom reminders double up?", "Plan the timing so they don't. Let Zoom send its own and use ShowUpAI for the warm-up and the text an hour before."],
+  ],
+};
+for (const [k, c] of Object.entries(COMPARE)) {
+  c.key = k;
+  c.betterAt = c.betterAt || BETTER_AT[k] || [];
+  if (EXTRA_FAQ[k]) c.faq = [...c.faq, ...EXTRA_FAQ[k]];
+}
 
 export const COMPARE_ROWS = ROW_LABELS;
 export const SHOWUP = SHOWUP_ROWS;
@@ -449,7 +550,7 @@ ShowUpAI plans this timeline for each webinar, writes every touch for its channe
 
 export const COMPARE_INDEX = {
   title: "ShowUpAI Comparisons: Webinar Platforms and Reminder Tools",
-  description: "How ShowUpAI compares with Zoom Webinars, Demio, Livestorm, WebinarJam, ON24, GoTo Webinar, ActiveCampaign and Buffer for webinar attendance.",
+  description: "How ShowUpAI compares with Zoom Webinars, Demio, Livestorm, Hopin, Airmeet, WebinarJam, ON24, GoTo Webinar, ActiveCampaign and Buffer for attendance.",
 };
 
 export const TOOLS_INDEX = {
