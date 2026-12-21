@@ -142,6 +142,7 @@ function Nav() {
             <div className="text-[10px] font-bold uppercase tracking-[0.2em] text-orange-500 pt-2">Compare</div>
             {MENU_COMPARE.map(([to, label]) => <Link key={to} to={to} onClick={() => setOpen(false)} className="text-gray-300 py-1 pl-3">ShowUpAI {label}</Link>)}
             <Link to="/privacy" onClick={() => setOpen(false)} className="text-gray-300 py-1">Privacy</Link>
+            <Link to="/terms" onClick={() => setOpen(false)} className="text-gray-300 py-1">Terms</Link>
             <div className="flex gap-3 pt-2 border-t border-white/[0.06]">
               <Link to="/login" className="flex-1 text-center py-2 text-gray-400 border border-white/[0.1] rounded-lg text-sm">Sign in</Link>
               <Link to="/register" className="flex-1 text-center py-2 bg-orange-600 text-white rounded-lg text-sm font-semibold">Start free</Link>
@@ -499,6 +500,7 @@ export default function Landing() {
             <Link to="/tools" className="hover:text-gray-400 transition-colors">Free tools</Link>
             <Link to="/compare" className="hover:text-gray-400 transition-colors">Compare</Link>
             <Link to="/privacy" className="hover:text-gray-400 transition-colors">Privacy</Link>
+            <Link to="/terms" className="hover:text-gray-400 transition-colors">Terms</Link>
             <Link to="/login" className="hover:text-gray-400 transition-colors">Sign in</Link>
           </div>
           <div className="flex items-center gap-4">

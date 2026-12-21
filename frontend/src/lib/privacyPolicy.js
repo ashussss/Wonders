@@ -3,7 +3,7 @@
 // Starts with a heading so neither renderer turns the first paragraph into a "Quick answer" box.
 // Links must be https:// (splitInline only links those); write email addresses in bold.
 
-export const PRIVACY_UPDATED = "2026-10-04";
+export const PRIVACY_UPDATED = "2026-12-13";
 
 export const PRIVACY_MD = `## Summary
 
@@ -54,6 +54,14 @@ Reminder messages are sent through the email, messaging and social accounts the 
 ## AI features
 
 ShowUpAI uses AI models to draft reminder copy, social posts and images. To do this we send webinar details (such as the title, description, speakers, topics and audience) to our AI providers. We do not send registrant contact lists to AI providers.
+
+## Google sign-in and Google Sheets export
+
+If you choose **Sign in with Google**, Google shares your name, email address and profile picture with us. We use them only to create your account and sign you in.
+
+If you choose **Export to Google Sheets** on the Contacts page, we ask for access to Google Drive files that ShowUpAI creates (the \`drive.file\` permission). Your browser uploads your contact list straight to your own Google Drive as a new Google Sheet. We cannot see or change any other file in your Drive, and we do not store your Google access token.
+
+We do not sell Google user data, use it for advertising, or use it to train AI models. ShowUpAI's use and transfer to any other app of information received from Google APIs will adhere to the [Google API Services User Data Policy](https://developers.google.com/terms/api-services-user-data-policy), including the Limited Use requirements. You can remove ShowUpAI's access at any time at [myaccount.google.com/permissions](https://myaccount.google.com/permissions).
 
 ## Who we share data with
 
