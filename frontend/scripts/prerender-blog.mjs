@@ -111,12 +111,16 @@ const STYLE = `<style>.pr{max-width:720px;margin:0 auto;padding:24px;font-family
 .pr .qa{background:#f6f6f6;border-left:4px solid #EA580C;padding:4px 16px;border-radius:8px}</style>`;
 
 // Same footer on every prerendered page: About/Privacy/contact links and the founder are trust signals for search and AI answers.
-const SITE_FOOTER = `<footer><p>© ShowUpAI · <a href="/about">About</a> · <a href="/blog">Blog</a> · <a href="/tools">Free tools</a> · <a href="/compare">Compare</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></p>
+// Footer link block on every prerendered page: one crawlable path to every use-case, platform, tool and comparison page.
+// Filled in by writeSeoPages once seoPages.js / seoLandings.js are loaded (blog posts are written after it runs).
+let FOOTER_LINKS = "";
+const SITE_FOOTER_TAIL = `<p>© ShowUpAI · <a href="/about">About</a> · <a href="/blog">Blog</a> · <a href="/webinar-attendance">Attendance guide</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></p>
 <p>Built by <a href="/about">Ashutosh Kumar Singh</a>, B2B marketer with 13+ years in SEO, content, demand generation and events.</p>
-<address>Contact: <a href="mailto:hello@showupai.live">hello@showupai.live</a></address></footer>`;
+<address>Contact: <a href="mailto:hello@showupai.live">hello@showupai.live</a></address>`;
+const siteFooter = () => `<footer>${FOOTER_LINKS}${SITE_FOOTER_TAIL}</footer>`;
 
 function withRoot(shell, html) {
-  if (!html.includes("<footer")) html += SITE_FOOTER;
+  if (!html.includes("<footer")) html += siteFooter();
   return shell.replace(/<div id="root"><\/div>/, `<div id="root">${STYLE}<div class="pr">${html}</div></div>`);
 }
 
@@ -159,7 +163,7 @@ function homeHtml(graph, posts) {
 ${faq.map((q) => `<h3>${esc(q.name)}</h3><p>${esc((q.acceptedAnswer || {}).text || "")}</p>`).join("\n")}
 ${posts && posts.length ? `<h2>Latest from the blog</h2><ul>${posts.slice(0, 6).map((p) => `<li><a href="/blog/${esc(p.slug)}">${esc(p.title)}</a></li>`).join("")}</ul>` : ""}
 </main>
-${SITE_FOOTER}`;
+${siteFooter()}`;
 }
 
 function aboutHtml() {
@@ -208,13 +212,27 @@ async function writeSitemap() {
 }
 
 // Compare pages, free tools and the pillar guide (content in src/lib/seoPages.js, shared with the React pages)
-const SEO_NAV = `<header><nav aria-label="Main"><a href="/">ShowUpAI</a> · <a href="/webinar-attendance">Webinar attendance guide</a> · <a href="/tools">Free tools</a> · <a href="/compare">Compare</a> · <a href="/blog">Blog</a> · <a href="/register">Start free trial</a></nav></header>`;
+const SEO_NAV = `<header><nav aria-label="Main"><a href="/">ShowUpAI</a> · <a href="/webinar-attendance">Webinar attendance guide</a> · <a href="/use-cases">Use cases</a> · <a href="/tools">Free tools</a> · <a href="/compare">Compare</a> · <a href="/blog">Blog</a> · <a href="/register">Start free trial</a></nav></header>`;
 const faqLd = (items) => ({ "@type": "FAQPage", mainEntity: items.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) });
 const faqHtml = (items) => `<h2>Frequently asked questions</h2>${items.map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join("")}`;
 const crumbs = (items) => ({ "@type": "BreadcrumbList", itemListElement: items.map(([name, url], i) => ({ "@type": "ListItem", position: i + 1, name, item: url })) });
 
+async function buildFooterLinks() {
+  const S = await loadLib("seoPages");
+  const L = await loadLib("seoLandings");
+  const group = (h, entries, base, label, all, allLabel) =>
+    `<div><h3>${esc(h)}</h3><ul>${entries.map(([k, v]) => `<li><a href="${base}/${k}">${esc(label(v))}</a></li>`).join("")}<li><a href="${all}">${esc(allLabel)}</a></li></ul></div>`;
+  FOOTER_LINKS = `<nav aria-label="Site links">${[
+    group("Use cases", Object.entries(L.USE_CASES), "/use-cases", (v) => v.name, "/use-cases", "All use cases"),
+    group("Platforms", Object.entries(L.PLATFORMS), "/integrations", (v) => v.name, "/integrations", "All platforms"),
+    group("Free tools", Object.entries(S.TOOLS), "/tools", (v) => v.name, "/tools", "All free tools"),
+    group("Compare", Object.entries(S.COMPARE), "/compare", (v) => `vs ${v.name}`, "/compare", "All comparisons"),
+  ].join("")}</nav>`;
+}
+
 async function writeSeoPages(shell, list) {
   const S = await loadLib("seoPages");
+  const L = await loadLib("seoLandings");
   const md = await loadMarkdown();
   const out = (rel, head, html) => {
     const file = path.join(BUILD, rel);
@@ -244,6 +262,7 @@ async function writeSeoPages(shell, list) {
 <table><thead><tr><th>Feature</th><th>ShowUpAI</th><th>${esc(c.name)}</th></tr></thead><tbody>${rows}</tbody></table>
 <h2>Choose ${esc(c.name)} if</h2><p>${esc(c.chooseThem)}</p>
 <h2>Choose ShowUpAI if</h2><p>${esc(c.chooseUs)}</p>
+${(c.betterAt || []).length ? `<h2>What ${esc(c.name)} does better than ShowUpAI</h2><ul>${c.betterAt.map((b) => `<li>${esc(b)}</li>`).join("")}</ul>` : ""}
 <h2>Using ${esc(c.name)} and ShowUpAI together</h2><p>${esc(c.together)}</p>
 ${faqHtml(faq)}
 <p>Read next: <a href="/webinar-attendance">How to increase webinar attendance</a> · <a href="/tools/webinar-no-show-calculator">Webinar no-show calculator</a></p>
@@ -284,7 +303,7 @@ ${i ? `<p><a href="${esc(link)}">ShowUpAI vs ${esc(name)}: full comparison</a></
     }, `${SEO_NAV}<main><article><h1>${esc(B.title)}</h1><p>Updated <time datetime="${B.updated}">${B.updated}</time></p>
 <div class="qa"><p><strong>Short answer:</strong> ${esc(B.answer)}</p></div>
 <p><em>${esc(B.disclosure)}</em></p>
-<h2>The 9 tools at a glance</h2>${table}
+<h2>The ${entries.length} tools at a glance</h2>${table}
 <h2>How we compared them</h2><ul>${B.howWeCompared.map((h) => `<li>${esc(h)}</li>`).join("")}</ul>
 <h2>The tools</h2>
 ${items}
@@ -292,6 +311,58 @@ ${faqHtml(B.faq)}
 <p>Read next: <a href="/webinar-attendance">How to increase webinar attendance</a> · <a href="/tools/webinar-no-show-calculator">Webinar no-show calculator</a></p>${cta}</article></main>`);
     n++;
   }
+
+  // /use-cases/<slug> and /integrations/<slug> (content in src/lib/seoLandings.js)
+  const planHtml = (rows) => `<table><thead><tr><th>When</th><th>Channel</th><th>What to send</th></tr></thead><tbody>${rows.map(([w, c, t]) => `<tr><td>${esc(w)}</td><td>${esc(c)}</td><td>${esc(t)}</td></tr>`).join("")}</tbody></table>`;
+  const exHtml = (items) => `<ul>${items.map(([l, t]) => `<li><strong>${esc(l)}:</strong> ${esc(t)}</li>`).join("")}</ul>`;
+  const ulHtml = (items) => `<ul>${items.map((b) => `<li>${esc(b)}</li>`).join("")}</ul>`;
+  const pageLd = (url, title, description, trail, faq) => ({ "@context": "https://schema.org", "@graph": [
+    { "@type": "WebPage", "@id": `${url}#webpage`, url, name: title, description, dateModified: UPDATED, about: { "@id": `${SITE}/#software` }, isPartOf: { "@id": `${SITE}/#website` } },
+    crumbs(trail), faqLd(faq)] });
+  for (const [key, u] of Object.entries(L.USE_CASES)) {
+    const url = `${SITE}/use-cases/${key}`;
+    out(`use-cases/${key}.html`, { title: S.pageTitle(u.title), description: u.description, url,
+      jsonld: pageLd(url, u.title, u.description, [["Use cases", `${SITE}/use-cases`], [u.name, url]], u.faq) },
+`${SEO_NAV}<main><article><h1>${esc(u.title)}</h1>${updatedP}
+<div class="qa"><p><strong>Short answer:</strong> ${esc(u.answer)}</p></div>
+<p>${esc(u.context)}</p>
+<h2>Why ${esc(u.audience)} lose registrants</h2>${u.pains.map(([h, p]) => `<h3>${esc(h)}</h3><p>${esc(p)}</p>`).join("")}
+<h2>A reminder plan for ${esc(u.audience)}</h2>${planHtml(u.plan)}
+<h2>Messages you can copy</h2>${exHtml(u.examples)}
+<h2>Mistakes to avoid</h2>${ulHtml(u.mistakes)}
+<h2>What to measure</h2><p>${esc(u.measure)} Work out your own numbers with the <a href="/tools/webinar-no-show-calculator">webinar no-show calculator</a>.</p>
+<h2>How ShowUpAI does this for you</h2><p>${esc(u.how)}</p>
+${faqHtml(u.faq)}${cta}
+<h2>Related guides</h2><ul>${u.related.filter((r) => L.USE_CASES[r]).map((r) => `<li><a href="/use-cases/${r}">${esc(L.USE_CASES[r].title)}</a></li>`).join("")}<li><a href="/webinar-attendance">How to increase webinar attendance</a></li><li><a href="/use-cases">All use cases</a></li></ul></article></main>`);
+    n++;
+  }
+  out("use-cases.html", { title: S.pageTitle(L.USE_CASES_INDEX.title), description: L.USE_CASES_INDEX.description, url: `${SITE}/use-cases`,
+    jsonld: { "@context": "https://schema.org", "@type": "CollectionPage", url: `${SITE}/use-cases`, name: L.USE_CASES_INDEX.title, dateModified: UPDATED,
+      hasPart: Object.entries(L.USE_CASES).map(([k, v]) => ({ "@type": "WebPage", name: v.title, url: `${SITE}/use-cases/${k}` })) } },
+    `${SEO_NAV}<main><h1>${esc(L.USE_CASES_INDEX.title)}</h1>${updatedP}<p>${esc(L.USE_CASES_INDEX.intro)}</p>
+<ul>${Object.entries(L.USE_CASES).map(([k, v]) => `<li><a href="/use-cases/${k}">${esc(v.title)}</a>: ${esc(v.description)}</li>`).join("")}</ul>${cta}</main>`);
+  for (const [key, p] of Object.entries(L.PLATFORMS)) {
+    const url = `${SITE}/integrations/${key}`;
+    out(`integrations/${key}.html`, { title: S.pageTitle(p.title), description: p.description, url,
+      jsonld: pageLd(url, p.title, p.description, [["Platforms", `${SITE}/integrations`], [p.name, url]], p.faq) },
+`${SEO_NAV}<main><article><h1>${esc(p.title)}</h1>${updatedP}
+<div class="qa"><p><strong>Short answer:</strong> ${esc(p.answer)}</p></div>
+<h2>What ${esc(p.name)} sends on its own</h2>${ulHtml(p.native)}<p>Source: <a href="${esc(p.sourceUrl)}" rel="noopener">${esc(p.name)} help page</a>. Platforms change their settings, so check the current page for your plan.</p>
+<h2>Where it usually falls short</h2>${ulHtml(p.gaps)}
+<h2>A reminder plan for a ${esc(p.name)} event</h2>${planHtml(p.plan)}
+<h2>Messages you can copy</h2>${exHtml(p.examples)}
+<h2>Tips</h2>${ulHtml(p.tips)}
+<h2>How ShowUpAI works with ${esc(p.name)}</h2><p>${esc(p.how)}</p>
+${p.compare && S.COMPARE[p.compare] ? `<p>Full side by side: <a href="/compare/${p.compare}">ShowUpAI vs ${esc(S.COMPARE[p.compare].name)}</a>.</p>` : ""}
+${faqHtml(p.faq)}${cta}
+<h2>Other platforms</h2><ul>${Object.entries(L.PLATFORMS).filter(([k]) => k !== key).map(([k, v]) => `<li><a href="/integrations/${k}">${esc(v.title)}</a></li>`).join("")}<li><a href="/integrations">All platforms</a></li></ul></article></main>`);
+    n++;
+  }
+  out("integrations.html", { title: S.pageTitle(L.PLATFORMS_INDEX.title), description: L.PLATFORMS_INDEX.description, url: `${SITE}/integrations`,
+    jsonld: { "@context": "https://schema.org", "@type": "CollectionPage", url: `${SITE}/integrations`, name: L.PLATFORMS_INDEX.title, dateModified: UPDATED,
+      hasPart: Object.entries(L.PLATFORMS).map(([k, v]) => ({ "@type": "WebPage", name: v.title, url: `${SITE}/integrations/${k}` })) } },
+    `${SEO_NAV}<main><h1>${esc(L.PLATFORMS_INDEX.title)}</h1>${updatedP}<p>${esc(L.PLATFORMS_INDEX.intro)}</p>
+<ul>${Object.entries(L.PLATFORMS).map(([k, v]) => `<li><a href="/integrations/${k}">${esc(v.title)}</a>: ${esc(v.description)}</li>`).join("")}</ul>${cta}</main>`);
 
   // llms-full.txt: the guide, the list page, every comparison and tool in plain markdown for AI assistants
   {
@@ -307,6 +378,8 @@ ${faqHtml(B.faq)}
         `${c.name} is a ${c.kind}. ShowUpAI is webinar attendance software that works alongside it. ${c.together}`, "", c.intro, "",
         `Choose ${c.name} if ${c.chooseThem}`, `Choose ShowUpAI if ${c.chooseUs}`, "",
         ...S.compareFaq(c).flatMap(([q, a]) => [`### ${q}`, a, ""])]),
+      ...Object.entries(L.USE_CASES).flatMap(([k, u]) => [`## ${u.title}`, `Source: ${SITE}/use-cases/${k}`, "", u.answer, "", ...u.plan.map(([w, c, t]) => `- ${w} (${c}): ${t}`), "", ...u.faq.flatMap(([q, a]) => [`### ${q}`, a, ""])]),
+      ...Object.entries(L.PLATFORMS).flatMap(([k, p]) => [`## ${p.title}`, `Source: ${SITE}/integrations/${k}`, "", p.answer, "", ...p.faq.flatMap(([q, a]) => [`### ${q}`, a, ""])]),
       ...Object.entries(S.TOOLS).flatMap(([k, t]) => [`## ${t.name} (free)`, `Source: ${SITE}/tools/${k}`, "", t.intro, "",
         ...t.how.map((h) => `- ${h}`), "", ...t.faq.flatMap(([q, a]) => [`### ${q}`, a, ""])]),
     ];
@@ -386,6 +459,7 @@ async function main() {
 
   const list = await getJSON(`${API}/blog`);
   await writeSitemap();
+  await buildFooterLinks();
   const graph = graphFrom(shell);
 
   // Homepage + About: static, crawler-readable HTML (React mounts over it for humans)

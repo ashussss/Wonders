@@ -5,7 +5,7 @@ import { Zap, ArrowRight, Check, ChevronDown, Menu, X, TrendingUp, Users, Clock,
 import StarField from "@/components/StarField";
 import CinematicBackground from "@/components/CinematicBackground";
 import { DemoPlayer } from "@/components/DemoVideo";
-import { FreeToolsSection, MENU_TOOLS, MENU_COMPARE } from "@/pages/Compare";
+import { FreeToolsSection, MENU_TOOLS, MENU_COMPARE, SeoFooterLinks } from "@/pages/Compare";
 
 // ── Design tokens ──────────────────────────────────────────
 // Palette: near-black #05050F, orange #EA580C, electric accent #FF6B35
@@ -484,6 +484,7 @@ export default function Landing() {
 
       {/* ── FOOTER ── */}
       <footer className="border-t border-white/[0.06] py-10 px-6">
+        <div className="text-gray-400 text-sm mb-10"><SeoFooterLinks /></div>
         <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-2">
             <div className="w-6 h-6 rounded-md bg-orange-600 flex items-center justify-center">
