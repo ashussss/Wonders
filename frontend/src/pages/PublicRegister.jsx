@@ -62,7 +62,7 @@ export default function PublicRegister() {
   const inputStyle = { border: `1px solid ${C.line}`, background: C.field, color: C.fg };
   const label = "block text-xs font-semibold uppercase tracking-wider mb-1";
   const hasPhone = !!form.phone.trim();
-  const shareUrl = typeof window !== "undefined" ? `${window.location.origin}/r/${wid}` : "";
+  const shareUrl = typeof window !== "undefined" ? `${window.location.origin}/s/${wid}` : "";
 
   return (
     <div className="min-h-screen flex items-center justify-center p-4 sm:p-6" style={{ background: C.page, fontFamily: font }}>
