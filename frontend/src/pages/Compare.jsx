@@ -7,6 +7,7 @@ import { parseMarkdown, splitInline, headingId } from "@/lib/markdown";
 import { api } from "@/lib/api";
 import ReminderKit from "@/components/ReminderKit";
 import { USE_CASES, PLATFORMS } from "@/lib/seoLandings";
+import { MORE_WIDGETS } from "@/pages/MoreTools";
 import {
   SITE, COMPARE, COMPARE_ROWS, SHOWUP, compareFaq, TOOLS, titleIdeasDetailed, GUIDE, BENCHMARKS, COMPARE_INDEX, TOOLS_INDEX,
   buildPlan, planToIcs, planToText, pageTitle, BEST,
@@ -428,6 +429,7 @@ export const WIDGETS = {
   "webinar-no-show-calculator": NoShowCalculator,
   "webinar-roi-calculator": RoiCalculator,
   "webinar-title-generator": TitleGenerator,
+  ...MORE_WIDGETS,
 };
 
 export function ToolPage() {

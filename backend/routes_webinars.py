@@ -372,6 +372,34 @@ async def public_webinar(wid: str):
             "button_text_color": brand_kit.readable_on(brand["button_color"]) if brand.get("button_color") else ""}
 
 
+@router.get("/webinars/{wid}/share")
+async def share_preview(wid: str, request: Request):
+    """Link-preview page behind showupai.live/s/<wid> (proxied by Netlify). Crawlers (WhatsApp, LinkedIn, Slack,
+    X) read the title, description and banner from the tags; people are sent on to the sign-up page /r/<wid>.
+    Not for search: noindex, and /r/<wid> stays the canonical page."""
+    from html import escape
+    from fastapi.responses import HTMLResponse
+    w = await db.webinars.find_one({"id": wid}, {"_id": 0, "title": 1, "description": 1, "starts_at": 1})
+    if not w:
+        raise HTTPException(404, "Webinar not found")
+    title = escape((w.get("title") or "Free live session")[:120], quote=True)
+    desc = escape(((w.get("description") or "").strip() or "Free live online session. Save your seat.")[:200], quote=True)
+    has_banner = bool(await db.banners.find_one({"webinar_id": wid}, {"_id": 1}))
+    image = (f"{str(request.base_url).rstrip('/')}/api/webinars/{wid}/banner.img" if has_banner
+             else "https://showupai.live/og-image.png")
+    target = f"https://showupai.live/r/{wid}"
+    html = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><title>{title}</title>
+<meta name="robots" content="noindex, follow"><link rel="canonical" href="{target}">
+<meta name="description" content="{desc}">
+<meta property="og:type" content="website"><meta property="og:title" content="{title}">
+<meta property="og:description" content="{desc}"><meta property="og:url" content="{target}">
+<meta property="og:image" content="{image}"><meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{title}"><meta name="twitter:description" content="{desc}"><meta name="twitter:image" content="{image}">
+<meta http-equiv="refresh" content="0; url={target}"></head>
+<body><p><a href="{target}">{title}: save your seat</a></p><script>location.replace("{target}")</script></body></html>"""
+    return HTMLResponse(html, headers={"Cache-Control": "public, max-age=300"})
+
+
 def _clean_contacts(rows: Any) -> tuple:
     """Validate each row on its own. Before, the endpoints took List[RegistrantIn], so ONE
     address that email-validator rejects (a typo like a..b@x.com, a reserved domain like
