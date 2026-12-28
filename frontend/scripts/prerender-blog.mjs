@@ -522,6 +522,21 @@ ${bodyHtml(md, TERMS_MD)}</main>`));
     console.log("[prerender] terms page skipped:", e.message);
   }
 
+  // Support page for the Google Workspace Marketplace listing.
+  try {
+    fs.writeFileSync(path.join(BUILD, "support.html"), withRoot(setHead(shell, {
+      title: "Support | ShowUpAI",
+      description: "Get help with ShowUpAI, the webinar attendance software at showupai.live.",
+      url: `${SITE}/support`, image: `${SITE}/og-image.png`, type: "website",
+      jsonld: { "@context": "https://schema.org", "@type": "ContactPage", "@id": `${SITE}/support#webpage`, url: `${SITE}/support`,
+        name: "ShowUpAI Support", about: { "@id": `${SITE}/#organization` }, isPartOf: { "@id": `${SITE}/#website` } },
+    }), `<header><nav aria-label="Main"><a href="/">ShowUpAI</a> · <a href="/blog">Blog</a> · <a href="/about">About</a></nav></header>
+<main><h1>ShowUpAI Support</h1><p>Need help? Email <a href="mailto:hello@showupai.live">hello@showupai.live</a> and we reply within one business day.</p>
+<p>See also the <a href="/privacy">Privacy Policy</a> and <a href="/terms">Terms of Service</a>.</p></main>`));
+  } catch (e) {
+    console.log("[prerender] support page skipped:", e.message);
+  }
+
   // Login and register: account forms with no search value (and /register competes with /waitlist).
   // noindex keeps them out of Google; follow lets link equity pass. Self canonical instead of the homepage.
   const authPages = [
