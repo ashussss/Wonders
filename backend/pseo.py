@@ -30,6 +30,10 @@ PSEO_AUTO_SCHEDULE = os.environ.get("PSEO_AUTO_SCHEDULE", "true").lower() == "tr
 PSEO_PUBLISH_TIMES_IST = [t.strip() for t in os.environ.get("PSEO_PUBLISH_TIMES_IST", "10:00,13:00,16:00,19:00").split(",") if t.strip()]
 # Publishing cadence: a steady, human-looking rhythm instead of bursts at identical clock times.
 PSEO_MAX_PUBLISH_PER_DAY = int(os.environ.get("PSEO_MAX_PUBLISH_PER_DAY", "1"))
+# Publish only every Nth IST day (2 = one day on, one day off), counted from PSEO_PUBLISH_ANCHOR_DATE, which is a
+# publish day. Drafting and catch-up follow the same days, so off days use no AI calls. 1 = every day.
+PSEO_PUBLISH_EVERY_N_DAYS = max(1, int(os.environ.get("PSEO_PUBLISH_EVERY_N_DAYS", "1")))
+PSEO_PUBLISH_ANCHOR_DATE = os.environ.get("PSEO_PUBLISH_ANCHOR_DATE", "2026-12-28")
 PSEO_PUBLISH_JITTER_MIN = int(os.environ.get("PSEO_PUBLISH_JITTER_MIN", "90"))  # random 0..N min added to a base time
 PSEO_MIN_WORDS = int(os.environ.get("PSEO_MIN_WORDS", "1000"))  # quality gate floor for auto-scheduling
 # floor for the catch-up's last-resort pass, after unsupported sentences were cut
@@ -1247,6 +1251,28 @@ async def generate_post(keyword: str, intent: str = "informational", slug: str |
     return doc
 
 
+def is_publish_day(date) -> bool:
+    """True on the IST dates blog posts go out (every PSEO_PUBLISH_EVERY_N_DAYS days from the anchor date)."""
+    if PSEO_PUBLISH_EVERY_N_DAYS <= 1:
+        return True
+    try:
+        anchor = datetime.fromisoformat(PSEO_PUBLISH_ANCHOR_DATE).date()
+    except ValueError:
+        anchor = datetime(2026, 12, 28).date()
+    return (date - anchor).days % PSEO_PUBLISH_EVERY_N_DAYS == 0
+
+
+def today_ist():
+    return datetime.now(timezone(timedelta(hours=5, minutes=30))).date()
+
+
+def next_publish_day(start=None):
+    d = start or today_ist()
+    while not is_publish_day(d):
+        d += timedelta(days=1)
+    return d
+
+
 async def next_publish_slot() -> str | None:
     """Earliest future IST slot within the horizon on a day that has fewer than PSEO_MAX_PUBLISH_PER_DAY posts
     published or scheduled. The time is a random base time plus random jitter, so posts don't all land on the same
@@ -1268,9 +1294,9 @@ async def next_publish_slot() -> str | None:
         per_day[t.date()] += 1
         used.add((t.date(), t.hour))
     now = datetime.now(ist)
-    for day in range(PSEO_SCHEDULE_HORIZON_DAYS + 1):
+    for day in range(PSEO_SCHEDULE_HORIZON_DAYS * PSEO_PUBLISH_EVERY_N_DAYS + 1):
         date = (now + timedelta(days=day)).date()
-        if per_day[date] >= PSEO_MAX_PUBLISH_PER_DAY:
+        if not is_publish_day(date) or per_day[date] >= PSEO_MAX_PUBLISH_PER_DAY:
             continue
         bases = list(PSEO_PUBLISH_TIMES_IST)
         random.shuffle(bases)
@@ -1530,10 +1556,25 @@ async def run_pipeline(count: int | None = None) -> dict:
     return {"ok": True, "processed": len(results), "results": results}
 
 
+async def daily_run() -> dict:
+    """The 09:00 IST job: on publish days, queue the latest trending keywords first, then draft and schedule
+    the day's posts. Off days do nothing."""
+    if not is_publish_day(today_ist()):
+        return {"ok": True, "skipped": f"off day: next blog publish day is {next_publish_day().isoformat()}"}
+    try:
+        import trending_keywords
+        await trending_keywords.refresh()
+    except Exception as e:
+        logger.warning(f"pSEO trending keyword refresh skipped: {e}")
+    return await run_pipeline()
+
+
 async def catch_up() -> dict:
     """If today (IST) has fewer than PSEO_MAX_PUBLISH_PER_DAY posts published or scheduled, e.g. the 09:00 IST run
     found an empty queue, a draft failed the quality gate, or the server was asleep, draft more until it does.
     Gives up after two extra attempts per missing post so a run of failing drafts can't drain the queue."""
+    if not is_publish_day(today_ist()):
+        return {"ok": True, "skipped": f"off day: next blog publish day is {next_publish_day().isoformat()}"}
     ist = timezone(timedelta(hours=5, minutes=30))
     start = datetime.now(ist).replace(hour=0, minute=0, second=0, microsecond=0)
     lo, hi = start.astimezone(timezone.utc).isoformat(), (start + timedelta(days=1)).astimezone(timezone.utc).isoformat()
@@ -1605,8 +1646,11 @@ async def pipeline_status() -> dict:
         {"_id": 0, "slug": 1, "created_at": 1, "publish_at": 1, "held_reason": 1, "status": 1, "word_count": 1,
          "fact_check_ok": 1}).sort("created_at", -1).to_list(50)
     pending = await db.seo_candidates.count_documents({"status": "pending"})
-    return {"now_utc": now_iso(), "target_per_day": PSEO_MAX_PUBLISH_PER_DAY, "published_today_ist": published_today,
-            "keywords_pending": pending, "drafts": drafts}
+    trend = (await db.site_state.find_one({"_id": "trending_keywords"}, {"_id": 0})) or {}
+    return {"now_utc": now_iso(), "target_per_day": PSEO_MAX_PUBLISH_PER_DAY,
+            "publish_every_n_days": PSEO_PUBLISH_EVERY_N_DAYS, "today_is_publish_day": is_publish_day(today_ist()),
+            "next_publish_day_ist": next_publish_day().isoformat(), "published_today_ist": published_today,
+            "keywords_pending": pending, "last_trending_refresh": trend.get("last"), "drafts": drafts}
 
 
 async def retry_failed() -> int:
